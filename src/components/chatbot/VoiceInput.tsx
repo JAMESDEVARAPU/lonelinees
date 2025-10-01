@@ -131,8 +131,14 @@ const VoiceInput = ({ onTranscript, language }: VoiceInputProps) => {
       variant={isActive ? "destructive" : "outline"}
       size="icon"
       onClick={handleToggleRecording}
+      className="transition-all hover:scale-110 active:scale-95"
+      aria-label={isActive ? "Stop recording" : "Start recording"}
     >
-      {isActive ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+      {isActive ? (
+        <MicOff className="h-4 w-4 animate-pulse" />
+      ) : (
+        <Mic className="h-4 w-4" />
+      )}
     </Button>
   );
 };

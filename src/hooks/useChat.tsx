@@ -19,12 +19,12 @@ export const useChat = (language: 'en' | 'hi' | 'te') => {
     console.info('[useChat] Sending message:', content.substring(0, 50) + '...');
 
     try {
-      const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+      const CHAT_URL = `https://chzmqrynmdtslacnsuge.supabase.co/functions/v1/chat`;
       const response = await fetch(CHAT_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNoem1xcnlubWR0c2xhY25zdWdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTkyMzgyMDgsImV4cCI6MjA3NDgxNDIwOH0.bHIKzycBpbDKDWXsmGFb_tdMaFW3_Ju94jkT9PLmNac`,
         },
         body: JSON.stringify({ 
           messages: [...messages, userMessage],

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Send, Volume2, VolumeX } from "lucide-react";
 import VoiceInput from "./VoiceInput";
 import RecommendationCard from "@/components/recommendations/RecommendationCard";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useChat } from "@/hooks/useChat";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 
@@ -54,12 +55,15 @@ const ChatbotPanel = () => {
   const stubRecommendations = [];
 
   return (
-    <Card className="flex flex-col h-[600px] w-full max-w-2xl mx-auto">
-      <div className="p-4 border-b flex items-center justify-between">
-        <h2 className="text-xl font-semibold">MindCare AI Assistant</h2>
+    <Card className="flex flex-col h-[600px] md:h-[700px] w-full max-w-2xl mx-auto shadow-lg animate-in fade-in duration-500">
+      <div className="p-4 md:p-6 border-b flex items-center justify-between bg-gradient-to-r from-primary/5 to-transparent">
+        <h2 className="text-xl md:text-2xl font-semibold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+          MindCare AI Assistant
+        </h2>
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <Select value={language} onValueChange={(v) => setLanguage(v as Language)}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger className="w-24 md:w-32" aria-label="Select language">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -77,31 +81,36 @@ const ChatbotPanel = () => {
               }
               setAutoPlay(!autoPlay);
             }}
+            aria-label={autoPlay ? "Disable auto-play" : "Enable auto-play"}
+            className="hover:scale-110 transition-transform"
           >
             {autoPlay ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
           </Button>
         </div>
       </div>
 
-      <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+      <ScrollArea className="flex-1 p-4 md:p-6" ref={scrollRef}>
         <div className="space-y-4">
           {messages.length === 0 && (
-            <div className="text-center text-muted-foreground py-8">
-              <p className="text-lg mb-2">Welcome to MindCare AI</p>
-              <p className="text-sm">How can I support you today?</p>
+            <div className="text-center text-muted-foreground py-12 animate-in fade-in duration-700">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+                <Volume2 className="h-8 w-8 text-primary" />
+              </div>
+              <p className="text-xl md:text-2xl font-semibold mb-2 text-foreground">Welcome to MindCare AI</p>
+              <p className="text-sm md:text-base">How can I support you today?</p>
             </div>
           )}
           {messages.map((message, index) => (
-            <div key={index}>
+            <div key={index} className="animate-in slide-in-from-bottom-2 duration-300">
               <div className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[80%] rounded-lg p-3 ${
+                  className={`max-w-[85%] md:max-w-[80%] rounded-2xl p-3 md:p-4 shadow-sm transition-all hover:shadow-md ${
                     message.role === 'user'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted'
+                      ? 'bg-primary text-primary-foreground rounded-br-sm'
+                      : 'bg-muted rounded-bl-sm'
                   }`}
                 >
-                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                  <p className="text-sm md:text-base whitespace-pre-wrap leading-relaxed">{message.content}</p>
                 </div>
               </div>
               
@@ -122,12 +131,12 @@ const ChatbotPanel = () => {
             </div>
           ))}
           {isLoading && (
-            <div className="flex justify-start">
-              <div className="bg-muted rounded-lg p-3">
-                <div className="flex gap-1">
-                  <div className="w-2 h-2 bg-foreground/50 rounded-full animate-bounce" />
-                  <div className="w-2 h-2 bg-foreground/50 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
-                  <div className="w-2 h-2 bg-foreground/50 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+            <div className="flex justify-start animate-in fade-in duration-300">
+              <div className="bg-muted rounded-2xl rounded-bl-sm p-4 shadow-sm">
+                <div className="flex gap-1.5">
+                  <div className="w-2.5 h-2.5 bg-primary/60 rounded-full animate-bounce" />
+                  <div className="w-2.5 h-2.5 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: '0.15s' }} />
+                  <div className="w-2.5 h-2.5 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
                 </div>
               </div>
             </div>
@@ -135,17 +144,24 @@ const ChatbotPanel = () => {
         </div>
       </ScrollArea>
 
-      <div className="p-4 border-t">
+      <div className="p-4 md:p-6 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="flex gap-2">
           <VoiceInput onTranscript={handleVoiceInput} language={language} />
           <Input
             placeholder="Type your message..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+            onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
             disabled={isLoading}
+            className="flex-1 transition-all focus:ring-2 focus:ring-primary/20"
+            aria-label="Message input"
           />
-          <Button onClick={handleSend} disabled={isLoading || !input.trim()}>
+          <Button 
+            onClick={handleSend} 
+            disabled={isLoading || !input.trim()}
+            className="transition-all hover:scale-105 active:scale-95"
+            aria-label="Send message"
+          >
             <Send className="h-4 w-4" />
           </Button>
         </div>
