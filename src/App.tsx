@@ -7,6 +7,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./hooks/useAuth";
 import { ROUTES } from "./utils/constants";
+import PWAInstallPrompt from "./components/PWAInstallPrompt";
 
 // Pages
 import SplashScreen from "./pages/SplashScreen";
@@ -36,6 +37,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <PWAInstallPrompt />
         <BrowserRouter>
           <AuthProvider>
             <Routes>
