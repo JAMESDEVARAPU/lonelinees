@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { Language } from "@/types/chat";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/components/ui/use-toast";
 
 const voiceMap: Record<Language, string> = {
   en: 'en-US',
