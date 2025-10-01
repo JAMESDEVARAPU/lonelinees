@@ -6,6 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Send, Volume2, VolumeX } from "lucide-react";
 import VoiceInput from "./VoiceInput";
+import RecommendationCard from "@/components/recommendations/RecommendationCard";
 import { useChat } from "@/hooks/useChat";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 
@@ -49,6 +50,9 @@ const ChatbotPanel = () => {
     te: 'తెలుగు'
   };
 
+  // Stub media recommendations - will be AI-generated in future phases
+  const stubRecommendations = [];
+
   return (
     <Card className="flex flex-col h-[600px] w-full max-w-2xl mx-auto">
       <div className="p-4 border-b flex items-center justify-between">
@@ -88,19 +92,33 @@ const ChatbotPanel = () => {
             </div>
           )}
           {messages.map((message, index) => (
-            <div
-              key={index}
-              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-[80%] rounded-lg p-3 ${
-                  message.role === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted'
-                }`}
-              >
-                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+            <div key={index}>
+              <div className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[80%] rounded-lg p-3 ${
+                    message.role === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted'
+                  }`}
+                >
+                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                </div>
               </div>
+              
+              {message.role === 'assistant' && stubRecommendations.length > 0 && index === messages.length - 1 && (
+                <div className="mt-3 space-y-2">
+                  {stubRecommendations.map((rec: any, recIndex: number) => (
+                    <RecommendationCard
+                      key={recIndex}
+                      title={rec.title}
+                      description={rec.description}
+                      source={rec.source}
+                      url={rec.url}
+                      thumbnail={rec.thumbnail}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           ))}
           {isLoading && (
