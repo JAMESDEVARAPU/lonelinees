@@ -14,7 +14,210 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      crisis_events: {
+        Row: {
+          created_at: string
+          follow_up_date: string | null
+          follow_up_required: boolean
+          id: string
+          intervention_taken: string | null
+          notes: string | null
+          resolved: boolean
+          severity: string
+          trigger_type: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          follow_up_date?: string | null
+          follow_up_required?: boolean
+          id?: string
+          intervention_taken?: string | null
+          notes?: string | null
+          resolved?: boolean
+          severity: string
+          trigger_type?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          follow_up_date?: string | null
+          follow_up_required?: boolean
+          id?: string
+          intervention_taken?: string | null
+          notes?: string | null
+          resolved?: boolean
+          severity?: string
+          trigger_type?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_goals: {
+        Row: {
+          category: string | null
+          completed_at: string | null
+          created_at: string
+          description: string | null
+          difficulty_level: string | null
+          id: string
+          is_ai_generated: boolean
+          is_completed: boolean
+          target_date: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          difficulty_level?: string | null
+          id?: string
+          is_ai_generated?: boolean
+          is_completed?: boolean
+          target_date?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          difficulty_level?: string | null
+          id?: string
+          is_ai_generated?: boolean
+          is_completed?: boolean
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mood_entries: {
+        Row: {
+          audio_url: string | null
+          created_at: string
+          emotion_tags: string[] | null
+          id: string
+          mood_score: number
+          notes: string | null
+          updated_at: string
+          user_id: string
+          voice_transcription: string | null
+        }
+        Insert: {
+          audio_url?: string | null
+          created_at?: string
+          emotion_tags?: string[] | null
+          id?: string
+          mood_score: number
+          notes?: string | null
+          updated_at?: string
+          user_id: string
+          voice_transcription?: string | null
+        }
+        Update: {
+          audio_url?: string | null
+          created_at?: string
+          emotion_tags?: string[] | null
+          id?: string
+          mood_score?: number
+          notes?: string | null
+          updated_at?: string
+          user_id?: string
+          voice_transcription?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          age: number | null
+          created_at: string
+          emergency_contact: string | null
+          full_name: string | null
+          gender: string | null
+          health_conditions: string[] | null
+          id: string
+          preferences: Json | null
+          updated_at: string
+        }
+        Insert: {
+          age?: number | null
+          created_at?: string
+          emergency_contact?: string | null
+          full_name?: string | null
+          gender?: string | null
+          health_conditions?: string[] | null
+          id: string
+          preferences?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          age?: number | null
+          created_at?: string
+          emergency_contact?: string | null
+          full_name?: string | null
+          gender?: string | null
+          health_conditions?: string[] | null
+          id?: string
+          preferences?: Json | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_progress: {
+        Row: {
+          achievements: Json | null
+          created_at: string
+          goals_completed_count: number
+          id: string
+          mental_health_score: number | null
+          month: string
+          mood_entries_count: number
+          total_goals_count: number
+          updated_at: string
+          user_id: string
+          weekly_summary: Json | null
+          year: number
+        }
+        Insert: {
+          achievements?: Json | null
+          created_at?: string
+          goals_completed_count?: number
+          id?: string
+          mental_health_score?: number | null
+          month: string
+          mood_entries_count?: number
+          total_goals_count?: number
+          updated_at?: string
+          user_id: string
+          weekly_summary?: Json | null
+          year: number
+        }
+        Update: {
+          achievements?: Json | null
+          created_at?: string
+          goals_completed_count?: number
+          id?: string
+          mental_health_score?: number | null
+          month?: string
+          mood_entries_count?: number
+          total_goals_count?: number
+          updated_at?: string
+          user_id?: string
+          weekly_summary?: Json | null
+          year?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
