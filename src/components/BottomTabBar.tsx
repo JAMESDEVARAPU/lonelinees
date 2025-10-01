@@ -1,4 +1,4 @@
-import { Home, Heart, Target, TrendingUp, User, MessageCircle } from "lucide-react";
+import { Home, Heart, Target, TrendingUp, User } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { ROUTES } from "@/utils/constants";
 import { cn } from "@/lib/utils";
@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 const tabs = [
   { name: "Home", icon: Home, path: ROUTES.DASHBOARD },
   { name: "Check-In", icon: Heart, path: ROUTES.MOOD.CHECK },
-  { name: "Chat", icon: MessageCircle, path: "/chat" },
   { name: "Goals", icon: Target, path: ROUTES.GOALS.LIST },
+  { name: "Insights", icon: TrendingUp, path: ROUTES.PROGRESS },
   { name: "Profile", icon: User, path: ROUTES.PROFILE },
 ];
 

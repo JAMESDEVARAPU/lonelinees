@@ -21,7 +21,6 @@ import DashboardScreen from "./pages/DashboardScreen";
 import MoodCheckScreen from "./pages/mood/MoodCheckScreen";
 import MoodHistoryScreen from "./pages/mood/MoodHistoryScreen";
 import RecommendationsHub from "./pages/recommendations/RecommendationsHub";
-import ChatbotScreen from "./pages/ChatbotScreen";
 import GoalsScreen from "./pages/goals/GoalsScreen";
 import ProgressScreen from "./pages/ProgressScreen";
 import ProfileScreen from "./pages/ProfileScreen";
@@ -77,9 +76,6 @@ const App = () => (
               
               {/* Crisis - Always accessible */}
               <Route path={ROUTES.CRISIS} element={<CrisisScreen />} />
-              
-              {/* Chatbot - Protected */}
-              <Route path="/chat" element={<ProtectedRoute><ChatbotScreen /></ProtectedRoute>} />
               
               {/* 404 */}
               <Route path="*" element={<NotFound />} />
