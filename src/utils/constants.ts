@@ -9,6 +9,7 @@ export const ROUTES = {
     MOOD_ASSESSMENT: "/onboarding/mood-assessment",
   },
   DASHBOARD: "/dashboard",
+  CHATBOT: "/chatbot",
   MOOD: {
     CHECK: "/mood-check",
     HISTORY: "/mood-history",

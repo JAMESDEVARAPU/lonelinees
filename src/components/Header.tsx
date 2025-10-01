@@ -1,4 +1,4 @@
-import { Bell, Settings, AlertCircle } from "lucide-react";
+import { Bell, Settings, AlertCircle, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/utils/constants";
@@ -22,6 +22,15 @@ const Header = () => {
             aria-label="Crisis Support"
           >
             <AlertCircle className="h-5 w-5" />
+          </Button>
+          
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(ROUTES.CHATBOT)}
+            aria-label="AI Chatbot"
+          >
+            <MessageSquare className="h-5 w-5" />
           </Button>
           
           <Button

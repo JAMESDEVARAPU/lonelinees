@@ -29,6 +29,7 @@ import ProfileScreen from "./pages/ProfileScreen";
 import SettingsScreen from "./pages/SettingsScreen";
 import HelpScreen from "./pages/HelpScreen";
 import CrisisScreen from "./pages/CrisisScreen";
+import ChatbotScreen from "./pages/ChatbotScreen";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -72,6 +73,9 @@ const App = () => (
               {/* Progress & Profile - Protected */}
               <Route path={ROUTES.PROGRESS} element={<ProtectedRoute><ProgressScreen /></ProtectedRoute>} />
               <Route path={ROUTES.PROFILE} element={<ProtectedRoute><ProfileScreen /></ProtectedRoute>} />
+              
+              {/* Chatbot - Protected */}
+              <Route path={ROUTES.CHATBOT} element={<ProtectedRoute><ChatbotScreen /></ProtectedRoute>} />
               
               {/* Settings & Support - Protected */}
               <Route path={ROUTES.SETTINGS.MAIN} element={<ProtectedRoute><SettingsScreen /></ProtectedRoute>} />
