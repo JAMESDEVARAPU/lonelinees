@@ -32,4 +32,4 @@ Install on any device with offline support via service workers.
 
 ---
 
-**Project URL**: https://lovable.dev/projects/ce7c1233-7867-48b9-a470-11c9e4b0b6c3
+**Project URL**: https://calm-mind-builder.vercel.app
