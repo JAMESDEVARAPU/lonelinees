@@ -35,13 +35,12 @@ const queryClient = new QueryClient();
 const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <PWAInstallPrompt />
-        <BrowserRouter>
-          <AuthProvider>
-            <Routes>
+      <Toaster />
+      <Sonner />
+      <PWAInstallPrompt />
+      <BrowserRouter>
+        <AuthProvider>
+          <Routes>
               <Route path="/" element={<SplashScreen />} />
               
               {/* Auth Routes */}
@@ -86,7 +85,6 @@ const App = () => (
             </Routes>
           </AuthProvider>
         </BrowserRouter>
-      </TooltipProvider>
     </QueryClientProvider>
   </ErrorBoundary>
 );
