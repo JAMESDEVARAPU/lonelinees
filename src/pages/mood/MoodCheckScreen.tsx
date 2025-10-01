@@ -10,6 +10,10 @@ import { useMood } from "@/hooks/useMood";
 import MoodScale from "@/components/mood/MoodScale";
 import EmotionTags from "@/components/mood/EmotionTags";
 import VoiceRecorder from "@/components/mood/VoiceRecorder";
+import { supabase } from "@/integrations/supabase/client";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const MoodCheckScreen = () => {
   const navigate = useNavigate();
@@ -24,6 +28,62 @@ const MoodCheckScreen = () => {
   
   const [textNote, setTextNote] = useState("");
   const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [aiInsight, setAiInsight] = useState<string | null>(null);
+  const [isCrisis, setIsCrisis] = useState(false);
+
+  const handleAnalyze = async () => {
+    if (!textNote && selectedEmotions.length === 0) {
+      toast({
+        title: "No data to analyze",
+        description: "Please add some text or select emotions first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('analyze-mood', {
+        body: {
+          text: textNote,
+          emotionTags: selectedEmotions,
+          currentScore: currentMood,
+        },
+      });
+
+      if (error) throw error;
+
+      setAiInsight(data.analysis);
+      setIsCrisis(data.isCrisis);
+      
+      // Update mood score if AI suggests a different one
+      if (data.suggestedMoodScore && Math.abs(data.suggestedMoodScore - currentMood) > 2) {
+        setCurrentMood(data.suggestedMoodScore);
+        toast({
+          title: "Mood score adjusted",
+          description: `AI analysis suggests a score of ${data.suggestedMoodScore}/10`,
+        });
+      }
+
+      if (data.isCrisis) {
+        toast({
+          title: "Crisis Detected",
+          description: "Please consider reaching out to emergency support",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Error analyzing mood:', error);
+      toast({
+        title: "Analysis failed",
+        description: "Unable to analyze mood at this time",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
 
   const handleSubmit = () => {
     addMoodEntry({
@@ -48,6 +108,35 @@ const MoodCheckScreen = () => {
           <h1 className="text-3xl font-bold">Mood Check-In</h1>
           <p className="text-muted-foreground">How are you feeling right now?</p>
         </div>
+
+        {isCrisis && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Crisis Detected</AlertTitle>
+            <AlertDescription>
+              Based on your entry, we recommend reaching out for immediate support.
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mt-2 w-full"
+                onClick={() => navigate(ROUTES.CRISIS)}
+              >
+                Get Help Now
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {aiInsight && (
+          <Card className="bg-primary/5 border-primary/20">
+            <CardHeader>
+              <CardTitle className="text-base">AI Insight</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm">{aiInsight}</p>
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>
@@ -100,6 +189,14 @@ const MoodCheckScreen = () => {
             className="flex-1"
           >
             Cancel
+          </Button>
+          <Button 
+            variant="secondary"
+            onClick={handleAnalyze}
+            disabled={isAnalyzing}
+            className="flex-1"
+          >
+            {isAnalyzing ? <><LoadingSpinner /> Analyzing...</> : "Analyze with AI"}
           </Button>
           <Button 
             onClick={handleSubmit}

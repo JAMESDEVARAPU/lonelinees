@@ -6,21 +6,79 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Target } from "lucide-react";
+import { Plus, Target, Sparkles } from "lucide-react";
 import { useGoals, Goal } from "@/hooks/useGoals";
 import GoalCard from "@/components/goals/GoalCard";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useMood } from "@/hooks/useMood";
+import { useAuth } from "@/hooks/useAuth";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 const GoalsScreen = () => {
-  const { goals, toggleGoalCompletion, addGoal, deleteGoal, getCompletionRate } = useGoals();
+  const { goals, toggleGoalCompletion, addGoal, deleteGoal, getCompletionRate, isLoading } = useGoals();
+  const { moodHistory } = useMood();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [newGoal, setNewGoal] = useState({
     title: "",
     description: "",
     category: "custom" as Goal['category'],
     difficulty: "easy" as Goal['difficulty'],
   });
+
+  const handleGenerateGoals = async () => {
+    setIsGenerating(true);
+    try {
+      const recentMoods = moodHistory.slice(0, 7).map(entry => entry.moodScore);
+      const currentMood = moodHistory[0]?.moodScore || 5;
+
+      // Get health conditions from user profile
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('health_conditions')
+        .eq('id', user?.id)
+        .single();
+
+      const { data, error } = await supabase.functions.invoke('generate-goals', {
+        body: {
+          moodScore: currentMood,
+          recentMoods,
+          healthConditions: profile?.health_conditions || [],
+        },
+      });
+
+      if (error) throw error;
+
+      // Add AI-generated goals to the database
+      let addedCount = 0;
+      for (const aiGoal of data.goals || []) {
+        await addGoal({
+          title: aiGoal.title,
+          description: aiGoal.description || aiGoal.rationale,
+          category: aiGoal.category,
+          difficulty: aiGoal.difficulty,
+        });
+        addedCount++;
+      }
+
+      toast({
+        title: "Goals generated!",
+        description: `${addedCount} AI-powered goals added to your list`,
+      });
+    } catch (error) {
+      console.error('Error generating goals:', error);
+      toast({
+        title: "Generation failed",
+        description: "Unable to generate goals at this time",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   const handleAddGoal = () => {
     if (!newGoal.title.trim()) {
@@ -56,10 +114,19 @@ const GoalsScreen = () => {
             <h1 className="text-3xl font-bold">Daily Goals</h1>
             <p className="text-muted-foreground">Track your wellness objectives</p>
           </div>
-          <Button onClick={() => setShowForm(!showForm)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Goal
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleGenerateGoals} disabled={isGenerating}>
+              {isGenerating ? (
+                <><LoadingSpinner /> Generating...</>
+              ) : (
+                <><Sparkles className="mr-2 h-4 w-4" /> AI Goals</>
+              )}
+            </Button>
+            <Button onClick={() => setShowForm(!showForm)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Goal
+            </Button>
+          </div>
         </div>
 
         <Card>
