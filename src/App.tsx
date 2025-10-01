@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { AuthProvider } from "./hooks/useAuth";
 import { ROUTES } from "./utils/constants";
 
 // Pages
@@ -35,44 +37,48 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<SplashScreen />} />
-            
-            {/* Auth Routes */}
-            <Route path={ROUTES.LOGIN} element={<LoginScreen />} />
-            <Route path={ROUTES.REGISTER} element={<RegisterScreen />} />
-            <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordScreen />} />
-            
-            {/* Onboarding Routes */}
-            <Route path={ROUTES.ONBOARDING.WELCOME} element={<WelcomeScreen />} />
-            <Route path={ROUTES.ONBOARDING.PERMISSIONS} element={<PermissionsScreen />} />
-            <Route path={ROUTES.ONBOARDING.MOOD_ASSESSMENT} element={<MoodAssessmentScreen />} />
-            
-            {/* Main App Routes */}
-            <Route path={ROUTES.DASHBOARD} element={<DashboardScreen />} />
-            
-            {/* Mood Routes */}
-            <Route path={ROUTES.MOOD.CHECK} element={<MoodCheckScreen />} />
-            <Route path={ROUTES.MOOD.HISTORY} element={<MoodHistoryScreen />} />
-            
-            {/* Recommendations */}
-            <Route path={ROUTES.RECOMMENDATIONS.HUB} element={<RecommendationsHub />} />
-            
-            {/* Goals */}
-            <Route path={ROUTES.GOALS.LIST} element={<GoalsScreen />} />
-            
-            {/* Progress & Profile */}
-            <Route path={ROUTES.PROGRESS} element={<ProgressScreen />} />
-            <Route path={ROUTES.PROFILE} element={<ProfileScreen />} />
-            
-            {/* Settings & Support */}
-            <Route path={ROUTES.SETTINGS.MAIN} element={<SettingsScreen />} />
-            <Route path={ROUTES.HELP} element={<HelpScreen />} />
-            <Route path={ROUTES.CRISIS} element={<CrisisScreen />} />
-            
-            {/* 404 */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<SplashScreen />} />
+              
+              {/* Auth Routes */}
+              <Route path={ROUTES.LOGIN} element={<LoginScreen />} />
+              <Route path={ROUTES.REGISTER} element={<RegisterScreen />} />
+              <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordScreen />} />
+              
+              {/* Onboarding Routes - Protected */}
+              <Route path={ROUTES.ONBOARDING.WELCOME} element={<ProtectedRoute><WelcomeScreen /></ProtectedRoute>} />
+              <Route path={ROUTES.ONBOARDING.PERMISSIONS} element={<ProtectedRoute><PermissionsScreen /></ProtectedRoute>} />
+              <Route path={ROUTES.ONBOARDING.MOOD_ASSESSMENT} element={<ProtectedRoute><MoodAssessmentScreen /></ProtectedRoute>} />
+              
+              {/* Main App Routes - Protected */}
+              <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><DashboardScreen /></ProtectedRoute>} />
+              
+              {/* Mood Routes - Protected */}
+              <Route path={ROUTES.MOOD.CHECK} element={<ProtectedRoute><MoodCheckScreen /></ProtectedRoute>} />
+              <Route path={ROUTES.MOOD.HISTORY} element={<ProtectedRoute><MoodHistoryScreen /></ProtectedRoute>} />
+              
+              {/* Recommendations - Protected */}
+              <Route path={ROUTES.RECOMMENDATIONS.HUB} element={<ProtectedRoute><RecommendationsHub /></ProtectedRoute>} />
+              
+              {/* Goals - Protected */}
+              <Route path={ROUTES.GOALS.LIST} element={<ProtectedRoute><GoalsScreen /></ProtectedRoute>} />
+              
+              {/* Progress & Profile - Protected */}
+              <Route path={ROUTES.PROGRESS} element={<ProtectedRoute><ProgressScreen /></ProtectedRoute>} />
+              <Route path={ROUTES.PROFILE} element={<ProtectedRoute><ProfileScreen /></ProtectedRoute>} />
+              
+              {/* Settings & Support - Protected */}
+              <Route path={ROUTES.SETTINGS.MAIN} element={<ProtectedRoute><SettingsScreen /></ProtectedRoute>} />
+              <Route path={ROUTES.HELP} element={<ProtectedRoute><HelpScreen /></ProtectedRoute>} />
+              
+              {/* Crisis - Always accessible */}
+              <Route path={ROUTES.CRISIS} element={<CrisisScreen />} />
+              
+              {/* 404 */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
