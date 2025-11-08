@@ -55,10 +55,10 @@ const DashboardScreen = () => {
 
   return (
     <Layout>
-      <div className="container py-6 space-y-6">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold">Welcome Back</h1>
-          <p className="text-muted-foreground">Here's your mental wellness overview</p>
+      <div className="container py-4 md:py-6 space-y-4 md:space-y-6 px-4">
+        <div className="space-y-1 md:space-y-2">
+          <h1 className="text-2xl md:text-3xl font-bold">Welcome Back</h1>
+          <p className="text-sm md:text-base text-muted-foreground">Here's your mental wellness overview</p>
         </div>
 
         <Card className="bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20">
@@ -200,7 +200,7 @@ const DashboardScreen = () => {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Card className="cursor-pointer hover:border-primary transition-colors" onClick={() => navigate(ROUTES.PROGRESS)}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">

@@ -26,6 +26,7 @@ import RecommendationsHub from "./pages/recommendations/RecommendationsHub";
 import GoalsScreen from "./pages/goals/GoalsScreen";
 import ProgressScreen from "./pages/ProgressScreen";
 import ProfileScreen from "./pages/ProfileScreen";
+import ProfileEditScreen from "./pages/ProfileEditScreen";
 import SettingsScreen from "./pages/SettingsScreen";
 import HelpScreen from "./pages/HelpScreen";
 import CrisisScreen from "./pages/CrisisScreen";
@@ -73,6 +74,7 @@ const App = () => (
               {/* Progress & Profile - Protected */}
               <Route path={ROUTES.PROGRESS} element={<ProtectedRoute><ProgressScreen /></ProtectedRoute>} />
               <Route path={ROUTES.PROFILE} element={<ProtectedRoute><ProfileScreen /></ProtectedRoute>} />
+              <Route path="/profile/edit" element={<ProtectedRoute><ProfileEditScreen /></ProtectedRoute>} />
               
               {/* Chatbot - Protected */}
               <Route path={ROUTES.CHATBOT} element={<ProtectedRoute><ChatbotScreen /></ProtectedRoute>} />

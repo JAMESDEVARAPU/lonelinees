@@ -12,12 +12,15 @@ import EmotionTags from "@/components/mood/EmotionTags";
 import VoiceRecorder from "@/components/mood/VoiceRecorder";
 import { supabase } from "@/integrations/supabase/client";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Phone } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useAuth } from "@/hooks/useAuth";
+import { sendEmergencyAlert, shouldTriggerEmergencyAlert } from "@/utils/emergencyAlert";
 
 const MoodCheckScreen = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const {
     currentMood,
     setCurrentMood,
@@ -31,6 +34,7 @@ const MoodCheckScreen = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiInsight, setAiInsight] = useState<string | null>(null);
   const [isCrisis, setIsCrisis] = useState(false);
+  const [emergencyAlertSent, setEmergencyAlertSent] = useState(false);
 
   const handleAnalyze = async () => {
     if (!textNote && selectedEmotions.length === 0) {
@@ -85,7 +89,26 @@ const MoodCheckScreen = () => {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    // Check if emergency alert should be sent
+    if (user && shouldTriggerEmergencyAlert(currentMood, selectedEmotions)) {
+      const alertSent = await sendEmergencyAlert({
+        userId: user.id,
+        moodScore: currentMood,
+        emotionTags: selectedEmotions,
+        textNote,
+      });
+
+      if (alertSent) {
+        setEmergencyAlertSent(true);
+        toast({
+          title: "Emergency Alert Sent",
+          description: "Your emergency contact has been notified",
+          variant: "default",
+        });
+      }
+    }
+
     addMoodEntry({
       moodScore: currentMood,
       emotionTags: selectedEmotions,
@@ -103,11 +126,21 @@ const MoodCheckScreen = () => {
 
   return (
     <Layout>
-      <div className="container py-6 space-y-6 max-w-2xl mx-auto">
+      <div className="container py-4 md:py-6 space-y-4 md:space-y-6 max-w-2xl mx-auto px-4">
         <div>
-          <h1 className="text-3xl font-bold">Mood Check-In</h1>
-          <p className="text-muted-foreground">How are you feeling right now?</p>
+          <h1 className="text-2xl md:text-3xl font-bold">Mood Check-In</h1>
+          <p className="text-sm md:text-base text-muted-foreground">How are you feeling right now?</p>
         </div>
+
+        {emergencyAlertSent && (
+          <Alert className="border-accent bg-accent/10">
+            <Phone className="h-4 w-4" />
+            <AlertTitle>Emergency Contact Notified</AlertTitle>
+            <AlertDescription>
+              We've sent an alert to your emergency contact to let them know you may need support.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {isCrisis && (
           <Alert variant="destructive">
@@ -182,11 +215,11 @@ const MoodCheckScreen = () => {
           </CardContent>
         </Card>
 
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
           <Button 
             variant="outline" 
             onClick={() => navigate(ROUTES.DASHBOARD)}
-            className="flex-1"
+            className="w-full sm:flex-1"
           >
             Cancel
           </Button>
@@ -194,13 +227,13 @@ const MoodCheckScreen = () => {
             variant="secondary"
             onClick={handleAnalyze}
             disabled={isAnalyzing}
-            className="flex-1"
+            className="w-full sm:flex-1"
           >
             {isAnalyzing ? <><LoadingSpinner /> Analyzing...</> : "Analyze with AI"}
           </Button>
           <Button 
             onClick={handleSubmit}
-            className="flex-1"
+            className="w-full sm:flex-1"
           >
             Save Mood Entry
           </Button>

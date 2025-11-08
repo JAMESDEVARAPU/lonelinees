@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { User, Phone, Calendar, Heart } from "lucide-react";
+import { User, Phone, Calendar, Heart, Edit } from "lucide-react";
+import { ROUTES } from "@/utils/constants";
 
 interface Profile {
   full_name: string | null;
@@ -17,6 +20,7 @@ interface Profile {
 
 const ProfileScreen = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -55,7 +59,18 @@ const ProfileScreen = () => {
 
   return (
     <Layout>
-      <div className="container py-6 space-y-6">
+      <div className="container py-4 md:py-6 space-y-4 md:space-y-6 px-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold">Profile</h1>
+            <p className="text-sm md:text-base text-muted-foreground">Your personal information</p>
+          </div>
+          <Button onClick={() => navigate('/profile/edit')} size="sm">
+            <Edit className="mr-2 h-4 w-4" />
+            <span className="hidden sm:inline">Edit</span>
+          </Button>
+        </div>
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -65,7 +80,7 @@ const ProfileScreen = () => {
             <CardDescription>Your profile details</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Full Name</p>
                 <p className="font-medium">{profile?.full_name || 'Not provided'}</p>

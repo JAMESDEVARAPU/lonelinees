@@ -59,7 +59,7 @@ const FloatingChatbot = () => {
         </Card>
       )}
 
-      <div className="fixed bottom-6 right-6 md:right-8 z-50">
+      <div className="fixed bottom-20 md:bottom-6 right-6 md:right-8 z-50">
         {/* Highlight Badge */}
         <div className="absolute -top-1 -right-1 z-10">
           <div className="relative">
@@ -74,7 +74,10 @@ const FloatingChatbot = () => {
           className="relative h-16 w-16 rounded-full shadow-2xl
                      bg-gradient-to-br from-primary via-primary/90 to-accent
                      hover:from-primary/90 hover:via-primary/80 hover:to-accent/90
-                     transition-all duration-300 hover:scale-110 hover:shadow-[0_0_30px_rgba(107,115,255,0.5)]
+                     transition-all duration-300 hover:scale-110
+                     before:absolute before:inset-0 before:rounded-full 
+                     before:bg-gradient-to-br before:from-primary/20 before:to-accent/20
+                     before:blur-lg before:animate-pulse
                      group"
           aria-label="Chat for Support"
         >
