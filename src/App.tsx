@@ -39,12 +39,11 @@ const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-        
-          <Toaster />
-          <Sonner />
-          <PWAInstallPrompt />
-          <BrowserRouter>
+        <BrowserRouter>
           <AuthProvider>
+            <Toaster />
+            <Sonner />
+            <PWAInstallPrompt />
             <Routes>
               <Route path="/" element={<SplashScreen />} />
               
@@ -91,7 +90,6 @@ const App = () => (
             </Routes>
           </AuthProvider>
         </BrowserRouter>
-        
       </ThemeProvider>
     </QueryClientProvider>
   </ErrorBoundary>
