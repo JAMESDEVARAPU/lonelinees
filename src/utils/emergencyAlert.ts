@@ -21,7 +21,7 @@ export async function sendEmergencyAlert(params: EmergencyAlertParams): Promise<
       return false;
     }
 
-    // Send alert via edge function (which will handle WhatsApp/SMS)
+    // Send alert via edge function (which will handle WhatsApp via Twilio)
     const { data, error } = await supabase.functions.invoke('send-emergency-alert', {
       body: {
         emergencyContact: profile.emergency_contact,
@@ -37,6 +37,12 @@ export async function sendEmergencyAlert(params: EmergencyAlertParams): Promise<
       return false;
     }
 
+    if (!data.success) {
+      console.error('Emergency alert failed:', data.error, data.details);
+      return false;
+    }
+
+    console.log('Emergency alert sent successfully:', data.messageSid);
     return true;
   } catch (error) {
     console.error('Emergency alert error:', error);
