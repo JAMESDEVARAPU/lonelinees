@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Send, Volume2, VolumeX } from "lucide-react";
-import VoiceInput from "./VoiceInput";
+import { VoiceInput } from "./VoiceInput";
 import RecommendationCard from "@/components/recommendations/RecommendationCard";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useChat } from "@/hooks/useChat";

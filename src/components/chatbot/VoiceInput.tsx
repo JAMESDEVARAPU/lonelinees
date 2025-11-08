@@ -143,4 +143,5 @@ const VoiceInput = ({ onTranscript, language }: VoiceInputProps) => {
   );
 };
 
+export { VoiceInput };
 export default VoiceInput;
