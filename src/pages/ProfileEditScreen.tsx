@@ -75,7 +75,7 @@ const ProfileEditScreen = () => {
 
     setIsSaving(true);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .update({
           full_name: profile.full_name,
@@ -83,7 +83,9 @@ const ProfileEditScreen = () => {
           gender: profile.gender,
           emergency_contact: profile.emergency_contact,
         })
-        .eq('id', user?.id);
+        .eq('id', user?.id)
+        .select()
+        .single();
 
       if (error) throw error;
 
@@ -92,7 +94,7 @@ const ProfileEditScreen = () => {
         description: "Your information has been saved successfully",
       });
 
-      navigate(ROUTES.PROFILE);
+      navigate(ROUTES.PROFILE, { replace: true });
     } catch (error) {
       console.error('Error updating profile:', error);
       toast({

@@ -106,6 +106,12 @@ const MoodCheckScreen = () => {
           description: "Your emergency contact has been notified",
           variant: "default",
         });
+      } else {
+        toast({
+          title: "Alert not sent",
+          description: "Please ensure your Emergency Contact is set in Profile and includes a country code (e.g., +1).",
+          variant: "destructive",
+        });
       }
     }
 

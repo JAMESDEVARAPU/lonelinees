@@ -233,11 +233,91 @@ const SettingsScreen = () => {
           <CardDescription>Manage your data and privacy settings</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Button variant="outline" onClick={exportData} disabled={!user}>
-            Export Medical Report
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={exportData} disabled={!user} className="sm:flex-1">
+              Export Medical Report (HTML)
+            </Button>
+            <Button
+              onClick={async () => {
+                if (!user) return;
+                try {
+                  toast({ title: "Generating PDF...", description: "Preparing a shareable PDF report" });
+                  // Reuse the same data loading as exportData
+                  const { data: profile } = await supabase
+                    .from('profiles')
+                    .select('*')
+                    .eq('id', user.id)
+                    .single();
+
+                  const { data: moodEntries } = await supabase
+                    .from('mood_entries')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .order('created_at', { ascending: false });
+
+                  const { data: goals } = await supabase
+                    .from('daily_goals')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .order('created_at', { ascending: false });
+
+                  const { data: progress } = await supabase
+                    .from('user_progress')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .order('year', { ascending: false });
+
+                  const { data: crisisEvents } = await supabase
+                    .from('crisis_events')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .order('created_at', { ascending: false });
+
+                  const reportHtml = generateMedicalReport({
+                    profile: profile || null,
+                    userEmail: user.email || 'Not provided',
+                    moodEntries: moodEntries || [],
+                    goals: goals || [],
+                    progress: progress || [],
+                    crisisEvents: crisisEvents || []
+                  });
+
+                  const container = document.createElement('div');
+                  container.style.position = 'fixed';
+                  container.style.left = '-9999px';
+                  container.style.top = '0';
+                  container.style.width = '794px'; // A4 width at 96dpi approx
+                  container.innerHTML = reportHtml;
+                  document.body.appendChild(container);
+
+                  const html2pdf = (await import('html2pdf.js')).default as any;
+                  await html2pdf()
+                    .set({
+                      margin: 10,
+                      filename: `MindCare-Medical-Report-${new Date().toISOString().split('T')[0]}.pdf`,
+                      image: { type: 'jpeg', quality: 0.98 },
+                      html2canvas: { scale: 2, useCORS: true },
+                      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    })
+                    .from(container)
+                    .save();
+
+                  document.body.removeChild(container);
+
+                  toast({ title: "PDF exported!", description: "Your medical report PDF has been downloaded." });
+                } catch (err) {
+                  console.error('PDF export error:', err);
+                  toast({ title: "Export failed", description: "Unable to generate PDF. Please try again.", variant: "destructive" });
+                }
+              }}
+              disabled={!user}
+              className="sm:flex-1"
+            >
+              Export Medical Report (PDF)
+            </Button>
+          </div>
           <p className="text-sm text-muted-foreground">
-            Download a comprehensive medical report in HTML format. This professional report includes mood analysis, progress tracking, and clinical recommendations for caregivers and healthcare providers.
+            Download a comprehensive medical report for caregivers and clinicians. Export as HTML for editable viewing, or as a PDF for easy sharing.
           </p>
         </CardContent>
       </Card>
