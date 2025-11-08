@@ -7,6 +7,7 @@ import { ROUTES } from "@/utils/constants";
 interface AuthContextType {
   user: User | null;
   session: Session | null;
+  isLoading: boolean;
   signUp: (email: string, password: string, metadata?: any) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
@@ -91,7 +92,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, signUp, signIn, signOut, resetPassword }}>
+    <AuthContext.Provider value={{ user, session, isLoading: loading, signUp, signIn, signOut, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );

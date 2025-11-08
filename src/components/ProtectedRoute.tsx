@@ -8,14 +8,14 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
-  const { user, session } = useAuth();
+  const { user, isLoading } = useAuth();
 
-  if (session === null && user === null) {
-    return <Navigate to={ROUTES.LOGIN} replace />;
+  if (isLoading) {
+    return <LoadingSpinner />;
   }
 
   if (!user) {
-    return <LoadingSpinner />;
+    return <Navigate to={ROUTES.LOGIN} replace />;
   }
 
   return <>{children}</>;

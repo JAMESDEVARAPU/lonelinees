@@ -1,14 +1,20 @@
 import { useState, useEffect } from "react";
 import { MessageCircle, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { ROUTES } from "@/utils/constants";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 const FloatingChatbot = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [showWelcome, setShowWelcome] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
+
+  // Don't show on chatbot screen
+  if (location.pathname === ROUTES.CHATBOT) {
+    return null;
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
