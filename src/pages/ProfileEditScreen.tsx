@@ -77,13 +77,13 @@ const ProfileEditScreen = () => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .update({
+        .upsert({
+          id: user?.id,
           full_name: profile.full_name,
           age: profile.age,
           gender: profile.gender,
           emergency_contact: profile.emergency_contact,
         })
-        .eq('id', user?.id)
         .select()
         .single();
 

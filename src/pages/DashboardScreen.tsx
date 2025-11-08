@@ -153,30 +153,6 @@ const DashboardScreen = () => {
               </CardContent>
             </Card>
 
-            {recommendations.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Sparkles className="h-4 w-4" />
-                    Recommended for You
-                  </CardTitle>
-                  <CardDescription>
-                    Based on your current mood
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {recommendations.map((rec, idx) => (
-                    <RecommendationCard
-                      key={idx}
-                      title={rec.title}
-                      description={rec.description}
-                      source={rec.source}
-                      url={rec.url}
-                    />
-                  ))}
-                </CardContent>
-              </Card>
-            )}
           </>
         )}
 
@@ -219,9 +195,29 @@ const DashboardScreen = () => {
                 <Sparkles className="h-4 w-4" />
                 Recommendations
               </CardTitle>
+              <CardDescription>
+                {recommendations.length > 0 ? 'Based on your current mood' : 'Log your mood to get personalized suggestions'}
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">Personalized wellness activities</p>
+            <CardContent className="space-y-3">
+              {recommendations.length > 0 ? (
+                <>
+                  {recommendations.slice(0, 2).map((rec, idx) => (
+                    <RecommendationCard
+                      key={idx}
+                      title={rec.title}
+                      description={rec.description}
+                      source={rec.source}
+                      url={rec.url}
+                    />
+                  ))}
+                  <Button variant="outline" className="w-full mt-2">
+                    See more recommendations
+                  </Button>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">Personalized wellness activities</p>
+              )}
             </CardContent>
           </Card>
         </div>

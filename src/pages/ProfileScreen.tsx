@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { User, Phone, Calendar, Heart, Edit } from "lucide-react";
+import { User, Phone, Calendar, Heart, Edit, Send } from "lucide-react";
 import { ROUTES } from "@/utils/constants";
+import { useToast } from "@/hooks/use-toast";
 
 interface Profile {
   full_name: string | null;
@@ -22,8 +23,10 @@ const ProfileScreen = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSendingTest, setIsSendingTest] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -45,6 +48,54 @@ const ProfileScreen = () => {
       console.error('Error loading profile:', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleTestAlert = async () => {
+    if (!profile?.emergency_contact) {
+      toast({
+        title: "No emergency contact",
+        description: "Please add an emergency contact first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSendingTest(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('send-emergency-alert', {
+        body: {
+          emergencyContact: profile.emergency_contact,
+          userName: profile.full_name || user?.email?.split('@')[0] || 'User',
+          moodScore: 2,
+          emotionTags: ['anxious'],
+          textNote: 'TEST alert from MindCare AI',
+        },
+      });
+
+      if (error) throw error;
+
+      if (data.success) {
+        toast({
+          title: "Test alert sent!",
+          description: `WhatsApp message delivered (SID: ${data.messageSid})`,
+        });
+      } else {
+        toast({
+          title: "Alert failed",
+          description: data.error || "Unable to send WhatsApp message",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      console.error('Test alert error:', error);
+      toast({
+        title: "Test alert failed",
+        description: error.message || "Check your phone number format and Twilio settings",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSendingTest(false);
     }
   };
 
@@ -139,8 +190,20 @@ const ProfileScreen = () => {
             </CardTitle>
             <CardDescription>Contact information for emergencies</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
             <p className="font-medium">{profile?.emergency_contact || 'Not provided'}</p>
+            {profile?.emergency_contact && (
+              <Button 
+                onClick={handleTestAlert} 
+                disabled={isSendingTest}
+                variant="outline"
+                size="sm"
+                className="w-full sm:w-auto"
+              >
+                <Send className="mr-2 h-4 w-4" />
+                {isSendingTest ? 'Sending...' : 'Send Test WhatsApp Alert'}
+              </Button>
+            )}
           </CardContent>
         </Card>
       </div>
