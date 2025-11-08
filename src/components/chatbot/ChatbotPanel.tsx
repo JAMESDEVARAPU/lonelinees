@@ -170,4 +170,5 @@ const ChatbotPanel = () => {
   );
 };
 
+export { ChatbotPanel };
 export default ChatbotPanel;

@@ -1,5 +1,5 @@
 import Layout from "@/components/Layout";
-import ChatbotPanel from "@/components/chatbot/ChatbotPanel";
+import { ChatbotPanel } from "@/components/chatbot/ChatbotPanel";
 
 const ChatbotScreen = () => {
   return (
