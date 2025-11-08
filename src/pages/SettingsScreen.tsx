@@ -8,6 +8,7 @@ import { ROUTES } from "@/utils/constants";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
+import { generateMedicalReport } from "@/utils/medicalReportGenerator";
 
 const SettingsScreen = () => {
   const { signOut, user } = useAuth();
@@ -109,42 +110,76 @@ const SettingsScreen = () => {
   const exportData = async () => {
     if (!user) return;
 
-    const { data: moodEntries } = await supabase
-      .from('mood_entries')
-      .select('*')
-      .eq('user_id', user.id);
-
-    const { data: goals } = await supabase
-      .from('daily_goals')
-      .select('*')
-      .eq('user_id', user.id);
-
-    const { data: progress } = await supabase
-      .from('user_progress')
-      .select('*')
-      .eq('user_id', user.id);
-
-    const exportData = {
-      moodEntries,
-      goals,
-      progress,
-      exportedAt: new Date().toISOString()
-    };
-
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mindcare-data-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
     toast({
-      title: "Data exported",
-      description: "Your data has been downloaded"
+      title: "Generating report...",
+      description: "Please wait while we prepare your medical report"
     });
+
+    try {
+      // Fetch all necessary data
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+
+      const { data: moodEntries } = await supabase
+        .from('mood_entries')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      const { data: goals } = await supabase
+        .from('daily_goals')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      const { data: progress } = await supabase
+        .from('user_progress')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('year', { ascending: false });
+
+      const { data: crisisEvents } = await supabase
+        .from('crisis_events')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      // Generate medical report HTML
+      const reportHtml = generateMedicalReport({
+        profile: profile || null,
+        userEmail: user.email || 'Not provided',
+        moodEntries: moodEntries || [],
+        goals: goals || [],
+        progress: progress || [],
+        crisisEvents: crisisEvents || []
+      });
+
+      // Create and download HTML file
+      const blob = new Blob([reportHtml], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MindCare-Medical-Report-${new Date().toISOString().split('T')[0]}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: "Medical report exported!",
+        description: "Professional medical report has been downloaded. Open it in a browser or share with healthcare providers."
+      });
+    } catch (error) {
+      console.error('Export error:', error);
+      toast({
+        title: "Export failed",
+        description: "Unable to generate report. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   return (
@@ -199,10 +234,10 @@ const SettingsScreen = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           <Button variant="outline" onClick={exportData} disabled={!user}>
-            Export All Data
+            Export Medical Report
           </Button>
           <p className="text-sm text-muted-foreground">
-            Download a complete copy of your mental health data in JSON format
+            Download a comprehensive medical report in HTML format. This professional report includes mood analysis, progress tracking, and clinical recommendations for caregivers and healthcare providers.
           </p>
         </CardContent>
       </Card>
