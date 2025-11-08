@@ -2,11 +2,12 @@ import Layout from "@/components/Layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Heart, Target, TrendingUp, Sparkles } from "lucide-react";
+import { Heart, Target, TrendingUp, Sparkles, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/utils/constants";
 import { useGoals } from "@/hooks/useGoals";
 import { useMood } from "@/hooks/useMood";
+import RecommendationCard from "@/components/recommendations/RecommendationCard";
 
 const DashboardScreen = () => {
   const navigate = useNavigate();
@@ -16,6 +17,41 @@ const DashboardScreen = () => {
   const todaysGoals = goals.slice(0, 3);
   const completionRate = getCompletionRate();
   const latestMood = moodHistory[0];
+  
+  // Get mood-related recommendations
+  const getMoodRecommendations = () => {
+    if (!latestMood) return [];
+    
+    const score = latestMood.moodScore;
+    if (score <= 4) {
+      return [
+        {
+          title: "5-Minute Breathing Exercise",
+          description: "Calm your mind with guided breathing",
+          source: "MindCare",
+          url: ROUTES.RECOMMENDATIONS.BREATHING,
+        },
+        {
+          title: "Connect with a Friend",
+          description: "Reach out to someone you trust",
+          source: "Social",
+          url: ROUTES.RECOMMENDATIONS.SOCIAL,
+        },
+      ];
+    } else if (score <= 7) {
+      return [
+        {
+          title: "Light Exercise",
+          description: "Boost your energy with gentle movement",
+          source: "Exercise",
+          url: ROUTES.RECOMMENDATIONS.EXERCISE,
+        },
+      ];
+    }
+    return [];
+  };
+  
+  const recommendations = getMoodRecommendations();
 
   return (
     <Layout>
@@ -92,6 +128,74 @@ const DashboardScreen = () => {
             >
               <Target className="mr-2 h-4 w-4" />
               View All Goals
+            </Button>
+          </CardContent>
+        </Card>
+
+        {latestMood && (
+          <>
+            <Card className="bg-gradient-to-br from-accent/5 to-primary/5">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <TrendingUp className="h-4 w-4" />
+                  Your Progress
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  You've logged {moodHistory.length} mood {moodHistory.length === 1 ? 'entry' : 'entries'} this month. Keep tracking to see patterns and improvements in your mental wellness journey.
+                </p>
+                <p className="text-sm font-medium text-primary">
+                  {completionRate >= 75 ? '🎉 Great job staying consistent with your goals!' : 
+                   completionRate >= 50 ? '💪 You\'re making good progress!' : 
+                   '🌱 Every step counts. Keep going!'}
+                </p>
+              </CardContent>
+            </Card>
+
+            {recommendations.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Sparkles className="h-4 w-4" />
+                    Recommended for You
+                  </CardTitle>
+                  <CardDescription>
+                    Based on your current mood
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {recommendations.map((rec, idx) => (
+                    <RecommendationCard
+                      key={idx}
+                      title={rec.title}
+                      description={rec.description}
+                      source={rec.source}
+                      url={rec.url}
+                    />
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </>
+        )}
+
+        <Card 
+          className="bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20 cursor-pointer hover:border-primary transition-all group"
+          onClick={() => navigate(ROUTES.CHATBOT)}
+        >
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <MessageCircle className="h-5 w-5 group-hover:scale-110 transition-transform" />
+              Need to Talk?
+            </CardTitle>
+            <CardDescription>
+              Chat with our AI companion for personalized support
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button className="w-full" variant="default">
+              Start Conversation
             </Button>
           </CardContent>
         </Card>

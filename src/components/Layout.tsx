@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import Header from "./Header";
 import BottomTabBar from "./BottomTabBar";
+import FloatingChatbot from "./FloatingChatbot";
 
 interface LayoutProps {
   children: ReactNode;
@@ -15,6 +16,7 @@ const Layout = ({ children, showBottomNav = true }: LayoutProps) => {
         {children}
       </main>
       {showBottomNav && <BottomTabBar />}
+      <FloatingChatbot />
     </div>
   );
 };
