@@ -59,30 +59,36 @@ const FloatingChatbot = () => {
         </Card>
       )}
 
-      <Button
-        onClick={() => navigate(ROUTES.CHATBOT)}
-        size="lg"
-        className="fixed bottom-6 right-6 md:right-8 z-50 h-16 w-16 rounded-full shadow-2xl
-                   bg-gradient-to-br from-primary via-primary/90 to-accent
-                   hover:from-primary/90 hover:via-primary/80 hover:to-accent/90
-                   transition-all duration-300 hover:scale-110
-                   animate-[pulse_3s_ease-in-out_infinite]
-                   before:absolute before:inset-0 before:rounded-full 
-                   before:bg-gradient-to-br before:from-primary/40 before:to-accent/40
-                   before:blur-xl before:animate-[pulse_2s_ease-in-out_infinite]
-                   group"
-        aria-label="Chat for Support"
-      >
-        <MessageCircle className="h-7 w-7 text-primary-foreground group-hover:scale-110 transition-transform" />
-        <span className="sr-only">Chat for Support</span>
-        
-        {/* Tooltip */}
-        <div className="absolute -top-12 right-0 px-3 py-1.5 bg-popover text-popover-foreground text-sm rounded-lg shadow-lg
-                        opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none
-                        border border-border">
-          Chat for Support 💬
+      <div className="fixed bottom-6 right-6 md:right-8 z-50">
+        {/* Highlight Badge */}
+        <div className="absolute -top-1 -right-1 z-10">
+          <div className="relative">
+            <div className="h-4 w-4 rounded-full bg-accent animate-scale-in" />
+            <div className="absolute inset-0 h-4 w-4 rounded-full bg-accent/60 animate-ping" style={{ animationDuration: '2s' }} />
+          </div>
         </div>
-      </Button>
+
+        <Button
+          onClick={() => navigate(ROUTES.CHATBOT)}
+          size="lg"
+          className="relative h-16 w-16 rounded-full shadow-2xl
+                     bg-gradient-to-br from-primary via-primary/90 to-accent
+                     hover:from-primary/90 hover:via-primary/80 hover:to-accent/90
+                     transition-all duration-300 hover:scale-110 hover:shadow-[0_0_30px_rgba(107,115,255,0.5)]
+                     group"
+          aria-label="Chat for Support"
+        >
+          <MessageCircle className="h-7 w-7 text-primary-foreground group-hover:scale-110 transition-transform" />
+          <span className="sr-only">Chat for Support</span>
+          
+          {/* Tooltip */}
+          <div className="absolute -top-12 right-0 px-3 py-1.5 bg-popover text-popover-foreground text-sm rounded-lg shadow-lg
+                          opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none
+                          border border-border">
+            Chat for Support 💬
+          </div>
+        </Button>
+      </div>
     </>
   );
 };
