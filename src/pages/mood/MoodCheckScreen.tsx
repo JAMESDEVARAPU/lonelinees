@@ -41,21 +41,12 @@ const MoodCheckScreen = () => {
   const [emergencyAlertSent, setEmergencyAlertSent] = useState(false);
 
   const handleMLAnalysis = async () => {
-    if (!textNote || textNote.trim().length < 10) {
-      toast({
-        title: "Need more text",
-        description: "Please write at least 10 characters for ML analysis",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setIsMLAnalyzing(true);
     
     // Show loading toast
     toast({
       title: "Analyzing with ML...",
-      description: "Loading models and analyzing your mood",
+      description: textNote.trim().length < 10 ? "Tip: add a short note for deeper insights" : "Loading models and analyzing your mood",
     });
 
     try {
@@ -331,7 +322,7 @@ const MoodCheckScreen = () => {
             <Button 
               variant="outline"
               onClick={handleMLAnalysis}
-              disabled={isMLAnalyzing || !textNote || textNote.trim().length < 10}
+              disabled={isMLAnalyzing}
               className="w-full sm:flex-1"
             >
               {isMLAnalyzing ? (
