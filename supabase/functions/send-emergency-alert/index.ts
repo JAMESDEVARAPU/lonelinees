@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
 const TWILIO_ACCOUNT_SID = Deno.env.get('TWILIO_ACCOUNT_SID');
 const TWILIO_AUTH_TOKEN = Deno.env.get('TWILIO_AUTH_TOKEN');
-const TWILIO_WHATSAPP_NUMBER = Deno.env.get('TWILIO_WHATSAPP_NUMBER');
+const TWILIO_PHONE_NUMBER = Deno.env.get('TWILIO_PHONE_NUMBER');
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,12 +17,12 @@ interface EmergencyAlertRequest {
   textNote?: string;
 }
 
-async function sendTwilioWhatsApp(to: string, message: string): Promise<any> {
+async function sendTwilioSMS(to: string, message: string): Promise<any> {
   const url = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`;
   
   const body = new URLSearchParams({
-    From: `whatsapp:${TWILIO_WHATSAPP_NUMBER}`,
-    To: `whatsapp:${to}`,
+    From: TWILIO_PHONE_NUMBER!,
+    To: to,
     Body: message,
   });
 
@@ -56,7 +56,7 @@ const handler = async (req: Request): Promise<Response> => {
     console.log('Emergency alert triggered for:', { userName, moodScore, emotionTags });
 
     // Validate Twilio configuration
-    if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_WHATSAPP_NUMBER) {
+    if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_PHONE_NUMBER) {
       console.error('Twilio credentials not configured');
       return new Response(
         JSON.stringify({ 
@@ -70,7 +70,7 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Format WhatsApp message
+    // Format SMS message
     const message = `🚨 Emergency Alert from MindCare AI
 
 ${userName} may need your support.
@@ -83,20 +83,20 @@ Please reach out to them soon. They might be going through a difficult time.
 
 This is an automated alert from MindCare AI mental health app.`;
 
-    // Format phone number (ensure it starts with country code)
+    // Format phone number - default to +91 for Indian numbers
     let phoneNumber = emergencyContact.replace(/[^\d+]/g, '');
     if (!phoneNumber.startsWith('+')) {
-      // If no country code, assume US (+1)
-      phoneNumber = '+1' + phoneNumber;
+      // If no country code, assume India (+91)
+      phoneNumber = '+91' + phoneNumber;
     }
 
-    console.log('Sending WhatsApp message to:', phoneNumber);
+    console.log('Sending SMS to:', phoneNumber);
 
-    // Send WhatsApp message via Twilio
+    // Send SMS via Twilio
     try {
-      const twilioResponse = await sendTwilioWhatsApp(phoneNumber, message);
+      const twilioResponse = await sendTwilioSMS(phoneNumber, message);
       
-      console.log('WhatsApp message sent successfully:', twilioResponse.sid);
+      console.log('SMS sent successfully:', twilioResponse.sid);
 
       return new Response(
         JSON.stringify({
@@ -118,7 +118,7 @@ This is an automated alert from MindCare AI mental health app.`;
       return new Response(
         JSON.stringify({
           success: false,
-          error: 'Failed to send WhatsApp message',
+          error: 'Failed to send SMS',
           details: twilioError.message,
           phoneNumber: phoneNumber,
         }),

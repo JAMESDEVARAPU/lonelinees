@@ -78,6 +78,24 @@ const MoodCheckScreen = () => {
         setIsCrisis(true);
       }
 
+      // Check if emergency alert should be sent
+      if (user && shouldTriggerEmergencyAlert(currentMood, selectedEmotions)) {
+        const alertSent = await sendEmergencyAlert({
+          userId: user.id,
+          moodScore: currentMood,
+          emotionTags: selectedEmotions,
+          textNote,
+        });
+
+        if (alertSent) {
+          setEmergencyAlertSent(true);
+          toast({
+            title: "Emergency SMS Sent",
+            description: "Your emergency contact has been notified via SMS",
+          });
+        }
+      }
+
       toast({
         title: "Mood Saved & Analyzed",
         description: "ML analysis complete",
@@ -145,6 +163,24 @@ const MoodCheckScreen = () => {
         });
       }
 
+      // Check if emergency alert should be sent
+      if (user && shouldTriggerEmergencyAlert(currentMood, selectedEmotions)) {
+        const alertSent = await sendEmergencyAlert({
+          userId: user.id,
+          moodScore: currentMood,
+          emotionTags: selectedEmotions,
+          textNote,
+        });
+
+        if (alertSent) {
+          setEmergencyAlertSent(true);
+          toast({
+            title: "Emergency SMS Sent",
+            description: "Your emergency contact has been notified via SMS",
+          });
+        }
+      }
+
       toast({
         title: "Mood Saved & Analyzed",
         description: "AI analysis complete",
@@ -174,14 +210,14 @@ const MoodCheckScreen = () => {
       if (alertSent) {
         setEmergencyAlertSent(true);
         toast({
-          title: "Emergency Alert Sent",
-          description: "Your emergency contact has been notified",
+          title: "Emergency SMS Sent",
+          description: "Your emergency contact has been notified via SMS",
           variant: "default",
         });
       } else {
         toast({
-          title: "Alert not sent",
-          description: "Please ensure your Emergency Contact is set in Profile and includes a country code (e.g., +1).",
+          title: "SMS not sent",
+          description: "Please ensure your Emergency Contact is set in Profile with a valid Indian mobile number.",
           variant: "destructive",
         });
       }

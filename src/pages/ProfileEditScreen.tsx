@@ -63,11 +63,44 @@ const ProfileEditScreen = () => {
     }
   };
 
+  const formatPhoneNumber = (phone: string): string => {
+    const digits = phone.replace(/\D/g, '');
+    
+    if (digits.length === 10) {
+      return '+91' + digits;
+    }
+    
+    if (digits.length === 12 && digits.startsWith('91')) {
+      return '+' + digits;
+    }
+    
+    if (phone.startsWith('+91')) {
+      return phone;
+    }
+    
+    if (digits.length > 0) {
+      return '+91' + digits;
+    }
+    
+    return phone;
+  };
+
   const handleSave = async () => {
     if (!profile.full_name || !profile.emergency_contact) {
       toast({
         title: "Missing information",
         description: "Please fill in your name and emergency contact",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const formattedPhone = formatPhoneNumber(profile.emergency_contact);
+    
+    if (!formattedPhone.match(/^\+91\d{10}$/)) {
+      toast({
+        title: "Invalid phone number",
+        description: "Please enter a valid 10-digit Indian mobile number",
         variant: "destructive",
       });
       return;
@@ -82,7 +115,7 @@ const ProfileEditScreen = () => {
           full_name: profile.full_name,
           age: profile.age,
           gender: profile.gender,
-          emergency_contact: profile.emergency_contact,
+          emergency_contact: formatPhoneNumber(profile.emergency_contact),
         })
         .select()
         .single();
@@ -189,16 +222,16 @@ const ProfileEditScreen = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Label htmlFor="emergency_contact">Phone Number or WhatsApp</Label>
+            <Label htmlFor="emergency_contact">Mobile Number (10 digits)</Label>
             <Input
               id="emergency_contact"
               value={profile.emergency_contact}
               onChange={(e) => setProfile({ ...profile, emergency_contact: e.target.value })}
-              placeholder="+1234567890"
+              placeholder="9876543210"
               type="tel"
             />
             <p className="text-xs text-muted-foreground">
-              Include country code for WhatsApp (e.g., +1 for US)
+              Will be saved as +91[your number]. SMS alerts will be sent to this number.
             </p>
           </CardContent>
         </Card>
