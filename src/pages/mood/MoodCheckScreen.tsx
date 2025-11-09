@@ -51,26 +51,33 @@ const MoodCheckScreen = () => {
     }
 
     setIsMLAnalyzing(true);
+    
+    // Show loading toast
+    toast({
+      title: "Analyzing with ML...",
+      description: "Loading models and analyzing your mood",
+    });
+
     try {
-      // First, save the mood entry
+      console.log('Starting ML analysis...');
+      
+      // Perform ML analysis first
+      const result = await performMLAnalysis(textNote, selectedEmotions, currentMood);
+      console.log('ML analysis complete:', result);
+      
+      setMlAnalysis(result);
+      
+      // Save the mood entry with ML results
       await addMoodEntry({
-        moodScore: currentMood,
+        moodScore: result.suggestedMoodScore,
         emotionTags: selectedEmotions,
         textNote: textNote || undefined,
         voiceNote: voiceBlob ? "recorded" : undefined,
       });
 
-      // Then perform ML analysis
-      const result = await performMLAnalysis(textNote, selectedEmotions, currentMood);
-      setMlAnalysis(result);
-      
       // Update mood score if ML suggests significantly different
       if (Math.abs(result.suggestedMoodScore - currentMood) > 2) {
         setCurrentMood(result.suggestedMoodScore);
-        toast({
-          title: "ML suggestion applied",
-          description: `Mood score adjusted to ${result.suggestedMoodScore}/10 based on analysis`,
-        });
       }
 
       // Set crisis flag if detected
@@ -79,10 +86,10 @@ const MoodCheckScreen = () => {
       }
 
       // Check if emergency alert should be sent
-      if (user && shouldTriggerEmergencyAlert(currentMood, selectedEmotions)) {
+      if (user && result.crisis.riskLevel === 'high') {
         const alertSent = await sendEmergencyAlert({
           userId: user.id,
-          moodScore: currentMood,
+          moodScore: result.suggestedMoodScore,
           emotionTags: selectedEmotions,
           textNote,
         });
@@ -97,16 +104,17 @@ const MoodCheckScreen = () => {
       }
 
       toast({
-        title: "Mood Saved & Analyzed",
-        description: "ML analysis complete",
+        title: "ML Analysis Complete",
+        description: `Confidence: ${Math.round(result.confidence * 100)}%`,
       });
     } catch (error) {
       console.error('ML analysis error:', error);
       toast({
-        title: "ML analysis failed",
-        description: "Please try again or use AI analysis instead",
+        title: "ML Analysis Failed",
+        description: error instanceof Error ? error.message : "Please try again or use AI analysis instead",
         variant: "destructive",
       });
+      setMlAnalysis(null);
     } finally {
       setIsMLAnalyzing(false);
     }

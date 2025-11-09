@@ -8,10 +8,17 @@ let zeroShotClassifier: any = null;
 // Initialize sentiment analysis model
 async function getSentimentAnalyzer() {
   if (!sentimentAnalyzer) {
-    sentimentAnalyzer = await pipeline(
-      'sentiment-analysis',
-      'Xenova/distilbert-base-uncased-finetuned-sst-2-english'
-    );
+    console.log('Loading sentiment analysis model...');
+    try {
+      sentimentAnalyzer = await pipeline(
+        'sentiment-analysis',
+        'Xenova/distilbert-base-uncased-finetuned-sst-2-english'
+      );
+      console.log('Sentiment model loaded successfully');
+    } catch (error) {
+      console.error('Failed to load sentiment model:', error);
+      throw new Error('Failed to load sentiment analysis model');
+    }
   }
   return sentimentAnalyzer;
 }
@@ -19,10 +26,17 @@ async function getSentimentAnalyzer() {
 // Initialize emotion classification model
 async function getEmotionClassifier() {
   if (!emotionClassifier) {
-    emotionClassifier = await pipeline(
-      'text-classification',
-      'Xenova/bert-base-multilingual-uncased-sentiment'
-    );
+    console.log('Loading emotion classification model...');
+    try {
+      emotionClassifier = await pipeline(
+        'text-classification',
+        'Xenova/bert-base-multilingual-uncased-sentiment'
+      );
+      console.log('Emotion model loaded successfully');
+    } catch (error) {
+      console.error('Failed to load emotion model:', error);
+      throw new Error('Failed to load emotion classification model');
+    }
   }
   return emotionClassifier;
 }
@@ -30,10 +44,17 @@ async function getEmotionClassifier() {
 // Initialize zero-shot classification for crisis detection
 async function getZeroShotClassifier() {
   if (!zeroShotClassifier) {
-    zeroShotClassifier = await pipeline(
-      'zero-shot-classification',
-      'Xenova/mobilebert-uncased-mnli'
-    );
+    console.log('Loading zero-shot classification model...');
+    try {
+      zeroShotClassifier = await pipeline(
+        'zero-shot-classification',
+        'Xenova/mobilebert-uncased-mnli'
+      );
+      console.log('Zero-shot model loaded successfully');
+    } catch (error) {
+      console.error('Failed to load zero-shot model:', error);
+      throw new Error('Failed to load crisis detection model');
+    }
   }
   return zeroShotClassifier;
 }
