@@ -20,6 +20,3 @@ verify_jwt = true
 
 [functions.send-emergency-alert]
 verify_jwt = true
-
-[functions.detect-loneliness]
-verify_jwt = true
