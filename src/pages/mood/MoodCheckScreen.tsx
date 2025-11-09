@@ -16,8 +16,6 @@ import { AlertCircle, Phone, Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAuth } from "@/hooks/useAuth";
 import { sendEmergencyAlert, shouldTriggerEmergencyAlert } from "@/utils/emergencyAlert";
-import { performMLAnalysis, MLAnalysisResult } from "@/utils/mlAnalysis";
-import MLInsights from "@/components/mood/MLInsights";
 
 const MoodCheckScreen = () => {
   const navigate = useNavigate();
@@ -34,83 +32,9 @@ const MoodCheckScreen = () => {
   const [textNote, setTextNote] = useState("");
   const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isMLAnalyzing, setIsMLAnalyzing] = useState(false);
   const [aiInsight, setAiInsight] = useState<string | null>(null);
-  const [mlAnalysis, setMlAnalysis] = useState<MLAnalysisResult | null>(null);
   const [isCrisis, setIsCrisis] = useState(false);
   const [emergencyAlertSent, setEmergencyAlertSent] = useState(false);
-
-  const handleMLAnalysis = async () => {
-    if (!textNote || textNote.trim().length < 10) {
-      toast({
-        title: "Need more text",
-        description: "Please write at least 10 characters for ML analysis",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsMLAnalyzing(true);
-    try {
-      // First, save the mood entry
-      await addMoodEntry({
-        moodScore: currentMood,
-        emotionTags: selectedEmotions,
-        textNote: textNote || undefined,
-        voiceNote: voiceBlob ? "recorded" : undefined,
-      });
-
-      // Then perform ML analysis
-      const result = await performMLAnalysis(textNote, selectedEmotions, currentMood);
-      setMlAnalysis(result);
-      
-      // Update mood score if ML suggests significantly different
-      if (Math.abs(result.suggestedMoodScore - currentMood) > 2) {
-        setCurrentMood(result.suggestedMoodScore);
-        toast({
-          title: "ML suggestion applied",
-          description: `Mood score adjusted to ${result.suggestedMoodScore}/10 based on analysis`,
-        });
-      }
-
-      // Set crisis flag if detected
-      if (result.crisis.isCrisis) {
-        setIsCrisis(true);
-      }
-
-      // Check if emergency alert should be sent
-      if (user && shouldTriggerEmergencyAlert(currentMood, selectedEmotions)) {
-        const alertSent = await sendEmergencyAlert({
-          userId: user.id,
-          moodScore: currentMood,
-          emotionTags: selectedEmotions,
-          textNote,
-        });
-
-        if (alertSent) {
-          setEmergencyAlertSent(true);
-          toast({
-            title: "Emergency SMS Sent",
-            description: "Your emergency contact has been notified via SMS",
-          });
-        }
-      }
-
-      toast({
-        title: "Mood Saved & Analyzed",
-        description: "ML analysis complete",
-      });
-    } catch (error) {
-      console.error('ML analysis error:', error);
-      toast({
-        title: "ML analysis failed",
-        description: "Please try again or use AI analysis instead",
-        variant: "destructive",
-      });
-    } finally {
-      setIsMLAnalyzing(false);
-    }
-  };
 
   const handleAnalyze = async () => {
     if (!textNote && selectedEmotions.length === 0) {
@@ -319,32 +243,17 @@ const MoodCheckScreen = () => {
         </Card>
 
         <div className="flex flex-col gap-2">
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button 
-              variant="outline"
-              onClick={handleMLAnalysis}
-              disabled={isMLAnalyzing || !textNote || textNote.trim().length < 10}
-              className="w-full sm:flex-1"
-            >
-              {isMLAnalyzing ? (
-                <><LoadingSpinner /> ML Analyzing...</>
-              ) : (
-                <><Sparkles className="h-4 w-4 mr-2" /> Analyze & Save with ML</>
-              )}
-            </Button>
-            <Button 
-              variant="secondary"
-              onClick={handleAnalyze}
-              disabled={isAnalyzing}
-              className="w-full sm:flex-1"
-            >
-              {isAnalyzing ? <><LoadingSpinner /> Analyzing...</> : "Analyze & Save with AI"}
-            </Button>
-          </div>
-
-          {mlAnalysis && (
-            <MLInsights analysis={mlAnalysis} userMoodScore={currentMood} />
-          )}
+          <Button 
+            onClick={handleAnalyze}
+            disabled={isAnalyzing}
+            className="w-full"
+          >
+            {isAnalyzing ? (
+              <><LoadingSpinner /> Analyzing...</>
+            ) : (
+              <><Sparkles className="h-4 w-4 mr-2" /> Analyze & Save</>
+            )}
+          </Button>
 
           {aiInsight && (
             <Card className="bg-primary/5 border-primary/20">
@@ -357,7 +266,7 @@ const MoodCheckScreen = () => {
             </Card>
           )}
 
-          {!mlAnalysis && !aiInsight && (
+          {!aiInsight && (
             <div className="flex flex-col sm:flex-row gap-2">
               <Button 
                 variant="outline" 
@@ -375,7 +284,7 @@ const MoodCheckScreen = () => {
             </div>
           )}
 
-          {(mlAnalysis || aiInsight) && (
+          {aiInsight && (
             <Button 
               variant="outline" 
               onClick={() => navigate(ROUTES.DASHBOARD)}
