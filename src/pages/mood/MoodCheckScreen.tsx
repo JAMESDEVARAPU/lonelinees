@@ -12,10 +12,12 @@ import EmotionTags from "@/components/mood/EmotionTags";
 import VoiceRecorder from "@/components/mood/VoiceRecorder";
 import { supabase } from "@/integrations/supabase/client";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { AlertCircle, Phone } from "lucide-react";
+import { AlertCircle, Phone, Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAuth } from "@/hooks/useAuth";
 import { sendEmergencyAlert, shouldTriggerEmergencyAlert } from "@/utils/emergencyAlert";
+import { performMLAnalysis, MLAnalysisResult } from "@/utils/mlAnalysis";
+import MLInsights from "@/components/mood/MLInsights";
 
 const MoodCheckScreen = () => {
   const navigate = useNavigate();
@@ -32,9 +34,51 @@ const MoodCheckScreen = () => {
   const [textNote, setTextNote] = useState("");
   const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isMLAnalyzing, setIsMLAnalyzing] = useState(false);
   const [aiInsight, setAiInsight] = useState<string | null>(null);
+  const [mlAnalysis, setMlAnalysis] = useState<MLAnalysisResult | null>(null);
   const [isCrisis, setIsCrisis] = useState(false);
   const [emergencyAlertSent, setEmergencyAlertSent] = useState(false);
+
+  const handleMLAnalysis = async () => {
+    if (!textNote || textNote.trim().length < 10) {
+      toast({
+        title: "Need more text",
+        description: "Please write at least 10 characters for ML analysis",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsMLAnalyzing(true);
+    try {
+      const result = await performMLAnalysis(textNote, selectedEmotions, currentMood);
+      setMlAnalysis(result);
+      
+      // Update mood score if ML suggests significantly different
+      if (Math.abs(result.suggestedMoodScore - currentMood) > 2) {
+        setCurrentMood(result.suggestedMoodScore);
+        toast({
+          title: "ML suggestion applied",
+          description: `Mood score adjusted to ${result.suggestedMoodScore}/10 based on analysis`,
+        });
+      }
+
+      // Set crisis flag if detected
+      if (result.crisis.isCrisis) {
+        setIsCrisis(true);
+      }
+    } catch (error) {
+      console.error('ML analysis error:', error);
+      toast({
+        title: "ML analysis failed",
+        description: "Please try again or use AI analysis instead",
+        variant: "destructive",
+      });
+    } finally {
+      setIsMLAnalyzing(false);
+    }
+  };
 
   const handleAnalyze = async () => {
     if (!textNote && selectedEmotions.length === 0) {
@@ -166,6 +210,10 @@ const MoodCheckScreen = () => {
           </Alert>
         )}
 
+        {mlAnalysis && (
+          <MLInsights analysis={mlAnalysis} userMoodScore={currentMood} />
+        )}
+
         {aiInsight && (
           <Card className="bg-primary/5 border-primary/20">
             <CardHeader>
@@ -221,28 +269,44 @@ const MoodCheckScreen = () => {
           </CardContent>
         </Card>
 
-        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-          <Button 
-            variant="outline" 
-            onClick={() => navigate(ROUTES.DASHBOARD)}
-            className="w-full sm:flex-1"
-          >
-            Cancel
-          </Button>
-          <Button 
-            variant="secondary"
-            onClick={handleAnalyze}
-            disabled={isAnalyzing}
-            className="w-full sm:flex-1"
-          >
-            {isAnalyzing ? <><LoadingSpinner /> Analyzing...</> : "Analyze with AI"}
-          </Button>
-          <Button 
-            onClick={handleSubmit}
-            className="w-full sm:flex-1"
-          >
-            Save Mood Entry
-          </Button>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button 
+              variant="outline"
+              onClick={handleMLAnalysis}
+              disabled={isMLAnalyzing || !textNote || textNote.trim().length < 10}
+              className="w-full sm:flex-1"
+            >
+              {isMLAnalyzing ? (
+                <><LoadingSpinner /> ML Analyzing...</>
+              ) : (
+                <><Sparkles className="h-4 w-4 mr-2" /> Analyze with ML</>
+              )}
+            </Button>
+            <Button 
+              variant="secondary"
+              onClick={handleAnalyze}
+              disabled={isAnalyzing}
+              className="w-full sm:flex-1"
+            >
+              {isAnalyzing ? <><LoadingSpinner /> Analyzing...</> : "Analyze with AI"}
+            </Button>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => navigate(ROUTES.DASHBOARD)}
+              className="w-full sm:flex-1"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmit}
+              className="w-full sm:flex-1"
+            >
+              Save Mood Entry
+            </Button>
+          </div>
         </div>
       </div>
     </Layout>
