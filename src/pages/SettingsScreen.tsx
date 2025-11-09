@@ -19,6 +19,7 @@ const SettingsScreen = () => {
     crisisFollowUp: true,
     weeklyReports: true
   });
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -239,10 +240,17 @@ const SettingsScreen = () => {
             </Button>
             <Button
               onClick={async () => {
-                if (!user) return;
+                if (!user || isGeneratingPdf) return;
+                
+                setIsGeneratingPdf(true);
+                
                 try {
-                  toast({ title: "Generating PDF...", description: "Preparing a shareable PDF report" });
-                  // Reuse the same data loading as exportData
+                  toast({ 
+                    title: "Generating PDF...", 
+                    description: "This may take 10-15 seconds with charts. Please wait..." 
+                  });
+                  
+                  // Fetch all data
                   const { data: profile } = await supabase
                     .from('profiles')
                     .select('*')
@@ -282,38 +290,65 @@ const SettingsScreen = () => {
                     crisisEvents: crisisEvents || []
                   });
 
+                  // Create container with better positioning for rendering
                   const container = document.createElement('div');
-                  container.style.position = 'fixed';
-                  container.style.left = '-9999px';
+                  container.style.position = 'absolute';
+                  container.style.left = '0';
                   container.style.top = '0';
-                  container.style.width = '794px'; // A4 width at 96dpi approx
+                  container.style.zIndex = '-9999';
+                  container.style.opacity = '0';
+                  container.style.width = '210mm'; // A4 width
+                  container.style.background = 'white';
                   container.innerHTML = reportHtml;
                   document.body.appendChild(container);
 
+                  // Wait for Chart.js to render all charts
+                  await new Promise(resolve => setTimeout(resolve, 2500));
+
                   const html2pdf = (await import('html2pdf.js')).default as any;
+                  
                   await html2pdf()
                     .set({
-                      margin: 10,
-                      filename: `MindCare-Medical-Report-${new Date().toISOString().split('T')[0]}.pdf`,
+                      margin: [10, 10, 10, 10],
+                      filename: `MindCare-Report-${new Date().toISOString().split('T')[0]}.pdf`,
                       image: { type: 'jpeg', quality: 0.98 },
-                      html2canvas: { scale: 2, useCORS: true },
-                      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                      html2canvas: { 
+                        scale: 2, 
+                        useCORS: true,
+                        logging: false,
+                        letterRendering: true,
+                        allowTaint: true
+                      },
+                      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
                     })
                     .from(container)
-                    .save();
+                    .save()
+                    .then(() => {
+                      // Remove container AFTER save completes
+                      if (document.body.contains(container)) {
+                        document.body.removeChild(container);
+                      }
+                    });
 
-                  document.body.removeChild(container);
-
-                  toast({ title: "PDF exported!", description: "Your medical report PDF has been downloaded." });
+                  toast({ 
+                    title: "✓ PDF Generated!", 
+                    description: "Your report is ready with charts and graphs." 
+                  });
                 } catch (err) {
                   console.error('PDF export error:', err);
-                  toast({ title: "Export failed", description: "Unable to generate PDF. Please try again.", variant: "destructive" });
+                  toast({ 
+                    title: "PDF generation failed", 
+                    description: "Try exporting as HTML instead.", 
+                    variant: "destructive" 
+                  });
+                } finally {
+                  setIsGeneratingPdf(false);
                 }
               }}
-              disabled={!user}
+              disabled={!user || isGeneratingPdf}
               className="sm:flex-1"
             >
-              Export Medical Report (PDF)
+              {isGeneratingPdf ? "Generating PDF..." : "Export Medical Report (PDF)"}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">

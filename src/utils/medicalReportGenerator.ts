@@ -100,6 +100,16 @@ export function generateMedicalReport(data: {
       padding: 40px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.1);
     }
+    .chart-container {
+      margin: 20px 0;
+      page-break-inside: avoid;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 20px auto;
+    }
     .header {
       border-bottom: 3px solid #6B73FF;
       padding-bottom: 20px;
@@ -228,8 +238,17 @@ export function generateMedicalReport(data: {
     @media print {
       body { background: white; }
       .report-container { box-shadow: none; }
+      canvas {
+        max-width: 100% !important;
+        height: auto !important;
+        page-break-inside: avoid;
+      }
+      .chart-container {
+        page-break-inside: avoid;
+      }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div class="report-container">
@@ -302,6 +321,17 @@ export function generateMedicalReport(data: {
       ${commonEmotions.map(emotion => `<span class="badge">${emotion}</span>`).join('')}
     </div>
     ` : ''}
+
+    <h2>📊 Visual Analytics</h2>
+    
+    ${generateMoodTrendChart(moodEntries)}
+    
+    ${generateEmotionChart(moodEntries)}
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0;">
+      ${generateGoalCompletionChart(goals)}
+      ${generateProgressChart(progress)}
+    </div>
 
     ${crisisEvents && crisisEvents.length > 0 ? `
     <h2>⚠️ Crisis Events</h2>
@@ -532,4 +562,229 @@ function generateClinicalRecommendations(
   `);
 
   return recommendations.join('');
+}
+
+function generateMoodTrendChart(moodEntries: MoodEntry[]): string {
+  if (moodEntries.length === 0) return '';
+  
+  const last30Days = moodEntries
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+    .slice(-30);
+  
+  const labels = last30Days.map(e => 
+    new Date(e.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  );
+  const data = last30Days.map(e => e.mood_score);
+  
+  return `
+    <div class="chart-container">
+      <h3>Mood Trend Over Time</h3>
+      <canvas id="moodTrendChart" width="800" height="300"></canvas>
+      <script>
+        (function() {
+          const ctx = document.getElementById('moodTrendChart');
+          if (ctx && typeof Chart !== 'undefined') {
+            new Chart(ctx.getContext('2d'), {
+              type: 'line',
+              data: {
+                labels: ${JSON.stringify(labels)},
+                datasets: [{
+                  label: 'Mood Score',
+                  data: ${JSON.stringify(data)},
+                  borderColor: '#6B73FF',
+                  backgroundColor: 'rgba(107, 115, 255, 0.1)',
+                  tension: 0.4,
+                  fill: true,
+                  borderWidth: 2
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                  y: { 
+                    min: 0, 
+                    max: 10, 
+                    title: { display: true, text: 'Mood Score' },
+                    ticks: { stepSize: 1 }
+                  },
+                  x: { 
+                    title: { display: true, text: 'Date' }
+                  }
+                },
+                plugins: {
+                  legend: { display: true, position: 'top' },
+                  title: { display: false }
+                }
+              }
+            });
+          }
+        })();
+      </script>
+    </div>
+  `;
+}
+
+function generateEmotionChart(moodEntries: MoodEntry[]): string {
+  const emotionCount: Record<string, number> = {};
+  
+  moodEntries.forEach(entry => {
+    entry.emotion_tags?.forEach(emotion => {
+      emotionCount[emotion] = (emotionCount[emotion] || 0) + 1;
+    });
+  });
+  
+  const sortedEmotions = Object.entries(emotionCount)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8);
+  
+  if (sortedEmotions.length === 0) return '';
+  
+  const labels = sortedEmotions.map(([emotion]) => emotion);
+  const data = sortedEmotions.map(([, count]) => count);
+  
+  const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'];
+  
+  return `
+    <div class="chart-container">
+      <h3>Most Common Emotions</h3>
+      <canvas id="emotionChart" width="800" height="300"></canvas>
+      <script>
+        (function() {
+          const ctx = document.getElementById('emotionChart');
+          if (ctx && typeof Chart !== 'undefined') {
+            new Chart(ctx.getContext('2d'), {
+              type: 'bar',
+              data: {
+                labels: ${JSON.stringify(labels)},
+                datasets: [{
+                  label: 'Frequency',
+                  data: ${JSON.stringify(data)},
+                  backgroundColor: ${JSON.stringify(colors.slice(0, labels.length))},
+                  borderWidth: 0
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                  y: { 
+                    beginAtZero: true, 
+                    title: { display: true, text: 'Count' },
+                    ticks: { stepSize: 1 }
+                  }
+                },
+                plugins: {
+                  legend: { display: false },
+                  title: { display: false }
+                }
+              }
+            });
+          }
+        })();
+      </script>
+    </div>
+  `;
+}
+
+function generateGoalCompletionChart(goals: Goal[]): string {
+  if (goals.length === 0) return '';
+  
+  const completed = goals.filter(g => g.is_completed).length;
+  const incomplete = goals.length - completed;
+  
+  return `
+    <div class="chart-container">
+      <h3>Goal Completion Status</h3>
+      <canvas id="goalChart" width="400" height="300"></canvas>
+      <script>
+        (function() {
+          const ctx = document.getElementById('goalChart');
+          if (ctx && typeof Chart !== 'undefined') {
+            new Chart(ctx.getContext('2d'), {
+              type: 'doughnut',
+              data: {
+                labels: ['Completed', 'In Progress'],
+                datasets: [{
+                  data: [${completed}, ${incomplete}],
+                  backgroundColor: ['#4CAF50', '#FFC107'],
+                  borderWidth: 0
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                  legend: { position: 'bottom' },
+                  title: { display: false }
+                }
+              }
+            });
+          }
+        })();
+      </script>
+    </div>
+  `;
+}
+
+function generateProgressChart(progress: Progress[]): string {
+  if (progress.length === 0) return '';
+  
+  const last6Months = progress
+    .sort((a, b) => {
+      if (a.year !== b.year) return a.year - b.year;
+      const monthOrder = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      return monthOrder.indexOf(a.month) - monthOrder.indexOf(b.month);
+    })
+    .slice(-6);
+  
+  const labels = last6Months.map(p => `${p.month.substring(0, 3)} ${p.year}`);
+  const moodData = last6Months.map(p => p.mood_entries_count);
+  const goalData = last6Months.map(p => p.goals_completed_count);
+  
+  return `
+    <div class="chart-container">
+      <h3>6-Month Progress Overview</h3>
+      <canvas id="progressChart" width="400" height="300"></canvas>
+      <script>
+        (function() {
+          const ctx = document.getElementById('progressChart');
+          if (ctx && typeof Chart !== 'undefined') {
+            new Chart(ctx.getContext('2d'), {
+              type: 'bar',
+              data: {
+                labels: ${JSON.stringify(labels)},
+                datasets: [
+                  {
+                    label: 'Mood Entries',
+                    data: ${JSON.stringify(moodData)},
+                    backgroundColor: '#6B73FF'
+                  },
+                  {
+                    label: 'Goals Completed',
+                    data: ${JSON.stringify(goalData)},
+                    backgroundColor: '#4CAF50'
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                  y: { 
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                  }
+                },
+                plugins: {
+                  legend: { position: 'top' },
+                  title: { display: false }
+                }
+              }
+            });
+          }
+        })();
+      </script>
+    </div>
+  `;
 }
