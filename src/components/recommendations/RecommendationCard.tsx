@@ -1,26 +1,14 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ExternalLink, Music, Video } from "lucide-react";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface RecommendationCardProps {
   title: string;
   description: string;
-  source: 'youtube' | 'spotify' | 'article';
-  url: string;
+  source?: string;
+  url?: string;
   thumbnail?: string;
 }
 
-const RecommendationCard = ({ title, description, source, url, thumbnail }: RecommendationCardProps) => {
-  const getIcon = () => {
-    switch (source) {
-      case 'youtube':
-        return <Video className="h-4 w-4" />;
-      case 'spotify':
-        return <Music className="h-4 w-4" />;
-      default:
-        return <ExternalLink className="h-4 w-4" />;
-    }
-  };
+const RecommendationCard = ({ title, description, thumbnail }: RecommendationCardProps) => {
 
   return (
     <Card className="w-full hover:shadow-lg transition-all duration-300 hover:scale-[1.02] animate-in fade-in slide-in-from-bottom-2">
@@ -44,17 +32,6 @@ const RecommendationCard = ({ title, description, source, url, thumbnail }: Reco
           )}
         </div>
       </CardHeader>
-      <CardContent>
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full transition-all hover:bg-primary hover:text-primary-foreground"
-          onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
-        >
-          {getIcon()}
-          <span className="ml-2">Open {source}</span>
-        </Button>
-      </CardContent>
     </Card>
   );
 };
