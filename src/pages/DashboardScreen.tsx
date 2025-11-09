@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/utils/constants";
 import { useGoals } from "@/hooks/useGoals";
 import { useMood } from "@/hooks/useMood";
-
+import RecommendationCard from "@/components/recommendations/RecommendationCard";
 
 const DashboardScreen = () => {
   const navigate = useNavigate();
@@ -18,7 +18,40 @@ const DashboardScreen = () => {
   const completionRate = getCompletionRate();
   const latestMood = moodHistory[0];
   
-  const hasLoggedMood = !!latestMood;
+  // Get mood-related recommendations
+  const getMoodRecommendations = () => {
+    if (!latestMood) return [];
+    
+    const score = latestMood.moodScore;
+    if (score <= 4) {
+      return [
+        {
+          title: "5-Minute Breathing Exercise",
+          description: "Calm your mind with guided breathing",
+          source: "MindCare",
+          url: ROUTES.RECOMMENDATIONS.BREATHING,
+        },
+        {
+          title: "Connect with a Friend",
+          description: "Reach out to someone you trust",
+          source: "Social",
+          url: ROUTES.RECOMMENDATIONS.SOCIAL,
+        },
+      ];
+    } else if (score <= 7) {
+      return [
+        {
+          title: "Light Exercise",
+          description: "Boost your energy with gentle movement",
+          source: "Exercise",
+          url: ROUTES.RECOMMENDATIONS.EXERCISE,
+        },
+      ];
+    }
+    return [];
+  };
+  
+  const recommendations = getMoodRecommendations();
 
   return (
     <Layout>
@@ -163,16 +196,28 @@ const DashboardScreen = () => {
                 Recommendations
               </CardTitle>
               <CardDescription>
-                {hasLoggedMood ? 'Get personalized wellness activities' : 'Log your mood to get personalized suggestions'}
+                {recommendations.length > 0 ? 'Based on your current mood' : 'Log your mood to get personalized suggestions'}
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground mb-3">
-                Discover breathing exercises, wellness tips, and activities tailored to support your mental health journey.
-              </p>
-              <Button variant="outline" className="w-full">
-                Explore Recommendations
-              </Button>
+            <CardContent className="space-y-3">
+              {recommendations.length > 0 ? (
+                <>
+                  {recommendations.slice(0, 2).map((rec, idx) => (
+                    <RecommendationCard
+                      key={idx}
+                      title={rec.title}
+                      description={rec.description}
+                      source={rec.source}
+                      url={rec.url}
+                    />
+                  ))}
+                  <Button variant="outline" className="w-full mt-2">
+                    See more recommendations
+                  </Button>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">Personalized wellness activities</p>
+              )}
             </CardContent>
           </Card>
         </div>
