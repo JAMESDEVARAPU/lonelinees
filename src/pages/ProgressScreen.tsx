@@ -1,14 +1,61 @@
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, Target, Heart, Award } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TrendingUp, Target, Heart, Award, Brain, Loader2 } from "lucide-react";
 import { useMood } from "@/hooks/useMood";
 import { useGoals } from "@/hooks/useGoals";
 import MoodTrendChart from "@/components/mood/MoodTrendChart";
+import MLTrendInsights from "@/components/mood/MLTrendInsights";
+import { performMLTrendAnalysis, type MLTrendAnalysis } from "@/utils/mlTrendAnalysis";
+import { useToast } from "@/hooks/use-toast";
 
 const ProgressScreen = () => {
   const { moodHistory, getMoodLabel } = useMood();
   const { goals, getCompletionRate } = useGoals();
+  const { toast } = useToast();
+  const [mlTrendAnalysis, setMlTrendAnalysis] = useState<MLTrendAnalysis | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const canAnalyze = moodHistory.length >= 5;
+
+  const handleMLTrendAnalysis = async () => {
+    if (!canAnalyze) {
+      toast({
+        title: "Not enough data",
+        description: "Keep tracking! ML insights available after 5+ mood entries",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      const analysis = await performMLTrendAnalysis(moodHistory);
+      setMlTrendAnalysis(analysis);
+      toast({
+        title: "ML Analysis Complete",
+        description: `Found ${analysis.insights.length} insights from your mood patterns`,
+      });
+    } catch (error) {
+      console.error("ML trend analysis error:", error);
+      toast({
+        title: "Analysis Failed",
+        description: error instanceof Error ? error.message : "Could not complete ML analysis",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  // Auto-analyze on mount if enough data
+  useEffect(() => {
+    if (canAnalyze && !mlTrendAnalysis) {
+      handleMLTrendAnalysis();
+    }
+  }, [canAnalyze]);
 
   const averageMood = moodHistory.length > 0
     ? Math.round(moodHistory.reduce((sum, entry) => sum + entry.moodScore, 0) / moodHistory.length * 10) / 10
@@ -76,6 +123,57 @@ const ProgressScreen = () => {
         </div>
 
         <MoodTrendChart entries={moodHistory} />
+
+        {/* ML Trend Analysis Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Brain className="h-5 w-5 text-primary" />
+                Machine Learning Insights
+              </div>
+              {canAnalyze && (
+                <Button
+                  onClick={handleMLTrendAnalysis}
+                  disabled={isAnalyzing}
+                  size="sm"
+                  variant="outline"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    "Refresh Analysis"
+                  )}
+                </Button>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!canAnalyze ? (
+              <div className="text-center py-8">
+                <Brain className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                <p className="text-sm text-muted-foreground mb-2">
+                  Keep tracking your mood to unlock ML-powered insights
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {5 - moodHistory.length} more {moodHistory.length === 4 ? 'entry' : 'entries'} needed
+                </p>
+              </div>
+            ) : mlTrendAnalysis ? (
+              <MLTrendInsights analysis={mlTrendAnalysis} />
+            ) : (
+              <div className="text-center py-8">
+                <Loader2 className="h-12 w-12 text-primary mx-auto mb-3 animate-spin" />
+                <p className="text-sm text-muted-foreground">
+                  Analyzing your mood patterns...
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         <div className="grid gap-4 md:grid-cols-2">
           <Card>

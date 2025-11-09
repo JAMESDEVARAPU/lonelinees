@@ -5,6 +5,15 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function extractJSON(content: string): string {
+  // Remove markdown code blocks if present
+  const jsonMatch = content.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
+  if (jsonMatch) {
+    return jsonMatch[1];
+  }
+  return content.trim();
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -74,7 +83,8 @@ Respond in JSON format with:
 
     const data = await response.json();
     const content = data.choices[0].message.content;
-    const result = JSON.parse(content);
+    const cleanContent = extractJSON(content);
+    const result = JSON.parse(cleanContent);
 
     console.log("Recommendations generated:", result);
 

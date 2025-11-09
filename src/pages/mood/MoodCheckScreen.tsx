@@ -52,6 +52,15 @@ const MoodCheckScreen = () => {
 
     setIsMLAnalyzing(true);
     try {
+      // First, save the mood entry
+      await addMoodEntry({
+        moodScore: currentMood,
+        emotionTags: selectedEmotions,
+        textNote: textNote || undefined,
+        voiceNote: voiceBlob ? "recorded" : undefined,
+      });
+
+      // Then perform ML analysis
       const result = await performMLAnalysis(textNote, selectedEmotions, currentMood);
       setMlAnalysis(result);
       
@@ -68,6 +77,11 @@ const MoodCheckScreen = () => {
       if (result.crisis.isCrisis) {
         setIsCrisis(true);
       }
+
+      toast({
+        title: "Mood Saved & Analyzed",
+        description: "ML analysis complete",
+      });
     } catch (error) {
       console.error('ML analysis error:', error);
       toast({
@@ -92,6 +106,15 @@ const MoodCheckScreen = () => {
 
     setIsAnalyzing(true);
     try {
+      // First, save the mood entry
+      await addMoodEntry({
+        moodScore: currentMood,
+        emotionTags: selectedEmotions,
+        textNote: textNote || undefined,
+        voiceNote: voiceBlob ? "recorded" : undefined,
+      });
+
+      // Then perform AI analysis
       const { data, error } = await supabase.functions.invoke('analyze-mood', {
         body: {
           text: textNote,
@@ -121,6 +144,11 @@ const MoodCheckScreen = () => {
           variant: "destructive",
         });
       }
+
+      toast({
+        title: "Mood Saved & Analyzed",
+        description: "AI analysis complete",
+      });
     } catch (error) {
       console.error('Error analyzing mood:', error);
       toast({
@@ -210,21 +238,6 @@ const MoodCheckScreen = () => {
           </Alert>
         )}
 
-        {mlAnalysis && (
-          <MLInsights analysis={mlAnalysis} userMoodScore={currentMood} />
-        )}
-
-        {aiInsight && (
-          <Card className="bg-primary/5 border-primary/20">
-            <CardHeader>
-              <CardTitle className="text-base">AI Insight</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm">{aiInsight}</p>
-            </CardContent>
-          </Card>
-        )}
-
         <Card>
           <CardHeader>
             <CardTitle>Rate Your Mood</CardTitle>
@@ -280,7 +293,7 @@ const MoodCheckScreen = () => {
               {isMLAnalyzing ? (
                 <><LoadingSpinner /> ML Analyzing...</>
               ) : (
-                <><Sparkles className="h-4 w-4 mr-2" /> Analyze with ML</>
+                <><Sparkles className="h-4 w-4 mr-2" /> Analyze & Save with ML</>
               )}
             </Button>
             <Button 
@@ -289,24 +302,52 @@ const MoodCheckScreen = () => {
               disabled={isAnalyzing}
               className="w-full sm:flex-1"
             >
-              {isAnalyzing ? <><LoadingSpinner /> Analyzing...</> : "Analyze with AI"}
+              {isAnalyzing ? <><LoadingSpinner /> Analyzing...</> : "Analyze & Save with AI"}
             </Button>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2">
+
+          {mlAnalysis && (
+            <MLInsights analysis={mlAnalysis} userMoodScore={currentMood} />
+          )}
+
+          {aiInsight && (
+            <Card className="bg-primary/5 border-primary/20">
+              <CardHeader>
+                <CardTitle className="text-base">AI Insight</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm">{aiInsight}</p>
+              </CardContent>
+            </Card>
+          )}
+
+          {!mlAnalysis && !aiInsight && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => navigate(ROUTES.DASHBOARD)}
+                className="w-full sm:flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSubmit}
+                className="w-full sm:flex-1"
+              >
+                Save Mood Entry
+              </Button>
+            </div>
+          )}
+
+          {(mlAnalysis || aiInsight) && (
             <Button 
               variant="outline" 
               onClick={() => navigate(ROUTES.DASHBOARD)}
-              className="w-full sm:flex-1"
+              className="w-full"
             >
-              Cancel
+              Return to Dashboard
             </Button>
-            <Button 
-              onClick={handleSubmit}
-              className="w-full sm:flex-1"
-            >
-              Save Mood Entry
-            </Button>
-          </div>
+          )}
         </div>
       </div>
     </Layout>
