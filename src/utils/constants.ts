@@ -14,6 +14,7 @@ export const ROUTES = {
     CHECK: "/mood-check",
     HISTORY: "/mood-history",
     ENTRY: "/mood-entry/:id",
+    INSIGHTS: "/mood/insights",
   },
   RECOMMENDATIONS: {
     HUB: "/recommendations",

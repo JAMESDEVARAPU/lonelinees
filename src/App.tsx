@@ -22,6 +22,7 @@ import MoodAssessmentScreen from "./pages/onboarding/MoodAssessmentScreen";
 import DashboardScreen from "./pages/DashboardScreen";
 import MoodCheckScreen from "./pages/mood/MoodCheckScreen";
 import MoodHistoryScreen from "./pages/mood/MoodHistoryScreen";
+import MoodInsightsScreen from "./pages/mood/MoodInsightsScreen";
 import RecommendationsHub from "./pages/recommendations/RecommendationsHub";
 import GoalsScreen from "./pages/goals/GoalsScreen";
 import ProgressScreen from "./pages/ProgressScreen";
@@ -63,6 +64,7 @@ const App = () => (
               {/* Mood Routes - Protected */}
               <Route path={ROUTES.MOOD.CHECK} element={<ProtectedRoute><MoodCheckScreen /></ProtectedRoute>} />
               <Route path={ROUTES.MOOD.HISTORY} element={<ProtectedRoute><MoodHistoryScreen /></ProtectedRoute>} />
+              <Route path={ROUTES.MOOD.INSIGHTS} element={<ProtectedRoute><MoodInsightsScreen /></ProtectedRoute>} />
               
               {/* Recommendations - Protected */}
               <Route path={ROUTES.RECOMMENDATIONS.HUB} element={<ProtectedRoute><RecommendationsHub /></ProtectedRoute>} />
