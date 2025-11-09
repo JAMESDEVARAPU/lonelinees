@@ -78,10 +78,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error };
   };
 
-  if (loading) {
-    return null;
-  }
-
   return (
     <AuthContext.Provider value={{ user, session, isLoading: loading, signUp, signIn, signOut, resetPassword }}>
       {children}
