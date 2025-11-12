@@ -28,14 +28,16 @@ async function getEmotionClassifier() {
   if (!emotionClassifier) {
     console.log('Loading emotion classification model...');
     try {
+      // Using publicly available go-emotions model with 28 emotion categories
       emotionClassifier = await pipeline(
         'text-classification',
-        'Xenova/bert-base-uncased-emotion'
+        'Xenova/distilbert-base-uncased-go-emotions-onnx'
       );
       console.log('Emotion model loaded successfully');
     } catch (error) {
-      console.error('Failed to load emotion model:', error);
-      throw new Error('Failed to load emotion classification model');
+      console.warn('Emotion classifier failed to load, using sentiment fallback:', error);
+      // Return null to trigger fallback mechanism
+      return null;
     }
   }
   return emotionClassifier;
@@ -111,19 +113,78 @@ export async function analyzeSentiment(text: string): Promise<SentimentResult> {
   };
 }
 
+// Map go-emotions labels to our simplified emotion set
+function mapGoEmotionToSimpleEmotion(goEmotion: string): string {
+  const emotionMap: Record<string, string> = {
+    'joy': 'joy', 'amusement': 'joy', 'gratitude': 'joy', 'love': 'joy', 'excitement': 'joy',
+    'sadness': 'sadness', 'grief': 'sadness', 'disappointment': 'sadness', 'remorse': 'sadness',
+    'anger': 'anger', 'annoyance': 'anger', 'disapproval': 'anger',
+    'fear': 'fear', 'nervousness': 'fear',
+    'surprise': 'surprise', 'realization': 'surprise', 'confusion': 'surprise',
+    'disgust': 'anger', 'embarrassment': 'fear', 'pride': 'joy', 
+    'relief': 'joy', 'optimism': 'joy', 'desire': 'neutral', 'caring': 'joy',
+    'admiration': 'joy', 'approval': 'joy', 'curiosity': 'neutral', 'neutral': 'neutral'
+  };
+  
+  return emotionMap[goEmotion.toLowerCase()] || 'neutral';
+}
+
+// Fallback keyword-based emotion detection
+function detectEmotionsFromKeywords(text: string): EmotionResult[] {
+  const lowerText = text.toLowerCase();
+  const emotions: EmotionResult[] = [];
+  
+  const emotionKeywords = {
+    joy: ['happy', 'joy', 'excited', 'great', 'wonderful', 'amazing', 'love', 'excellent', 'cheerful'],
+    sadness: ['sad', 'unhappy', 'depressed', 'down', 'miserable', 'crying', 'tears', 'lonely'],
+    anger: ['angry', 'mad', 'furious', 'annoyed', 'frustrated', 'hate', 'irritated'],
+    fear: ['scared', 'afraid', 'anxious', 'worried', 'nervous', 'panic', 'terrified'],
+    surprise: ['surprised', 'shocked', 'amazed', 'astonished', 'unexpected']
+  };
+  
+  for (const [emotion, keywords] of Object.entries(emotionKeywords)) {
+    const matches = keywords.filter(keyword => lowerText.includes(keyword)).length;
+    if (matches > 0) {
+      emotions.push({
+        label: emotion,
+        score: Math.min(matches * 0.3, 0.9),
+      });
+    }
+  }
+  
+  if (emotions.length === 0) {
+    emotions.push({ label: 'neutral', score: 0.5 });
+  }
+  
+  return emotions.sort((a, b) => b.score - a.score).slice(0, 3);
+}
+
 // Detect emotions from text
 export async function detectEmotions(text: string): Promise<EmotionResult[]> {
   if (!text || text.trim().length === 0) {
     return [];
   }
 
-  const classifier = await getEmotionClassifier();
-  const results = await classifier(text, { topk: 5 });
-  
-  return results.map((r: any) => ({
-    label: r.label,
-    score: r.score,
-  }));
+  try {
+    const classifier = await getEmotionClassifier();
+    
+    if (!classifier) {
+      // Fallback to keyword-based emotion detection
+      console.log('Using keyword-based emotion detection fallback');
+      return detectEmotionsFromKeywords(text);
+    }
+    
+    const results = await classifier(text, { topk: 5 });
+    
+    // Map go-emotions labels to our simplified set
+    return results.map((r: any) => ({
+      label: mapGoEmotionToSimpleEmotion(r.label),
+      score: r.score,
+    }));
+  } catch (error) {
+    console.error('Emotion detection failed, using keyword fallback:', error);
+    return detectEmotionsFromKeywords(text);
+  }
 }
 
 // Assess crisis level based on text and emotion tags
@@ -297,11 +358,20 @@ export async function performMLAnalysis(
   emotionTags: string[],
   currentMoodScore: number
 ): Promise<MLAnalysisResult> {
-  // Run analyses in parallel for better performance
+  // Run analyses in parallel with error handling
   const [sentiment, emotions, crisis] = await Promise.all([
-    analyzeSentiment(text),
-    detectEmotions(text),
-    assessCrisisLevel(text, emotionTags),
+    analyzeSentiment(text).catch(err => {
+      console.error('Sentiment analysis failed:', err);
+      return { label: 'NEUTRAL', score: 0.5, normalizedScore: 0 };
+    }),
+    detectEmotions(text).catch(err => {
+      console.error('Emotion detection failed:', err);
+      return detectEmotionsFromKeywords(text);
+    }),
+    assessCrisisLevel(text, emotionTags).catch(err => {
+      console.error('Crisis assessment failed:', err);
+      return { isCrisis: false, riskLevel: 'low' as const, score: 0, indicators: [] };
+    })
   ]);
 
   // Calculate multi-factor confidence
