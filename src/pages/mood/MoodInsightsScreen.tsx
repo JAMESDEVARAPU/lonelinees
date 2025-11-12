@@ -11,9 +11,10 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { ROUTES } from "@/utils/constants";
-import { AlertCircle, TrendingUp, Target, Sparkles, ArrowLeft, Phone } from "lucide-react";
+import { AlertCircle, TrendingUp, Target, Sparkles, ArrowLeft, Phone, Video } from "lucide-react";
 import MLInsights from "@/components/mood/MLInsights";
 import ActivityCard from "@/components/recommendations/ActivityCard";
+import YouTubeVideoCard from "@/components/recommendations/YouTubeVideoCard";
 import { MLAnalysisResult } from "@/utils/mlAnalysis";
 
 interface LocationState {
@@ -43,6 +44,14 @@ interface Goal {
   difficulty_level?: string;
 }
 
+interface YouTubeVideo {
+  id: string;
+  title: string;
+  description: string;
+  thumbnail: string;
+  channelTitle: string;
+}
+
 const MoodInsightsScreen = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -53,10 +62,13 @@ const MoodInsightsScreen = () => {
   
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [youtubeVideos, setYoutubeVideos] = useState<YouTubeVideo[]>([]);
   const [selectedGoalIds, setSelectedGoalIds] = useState<string[]>([]);
   const [isLoadingRecommendations, setIsLoadingRecommendations] = useState(true);
   const [isLoadingGoals, setIsLoadingGoals] = useState(true);
+  const [isLoadingVideos, setIsLoadingVideos] = useState(true);
   const [isSavingGoals, setIsSavingGoals] = useState(false);
+  const [userLanguage, setUserLanguage] = useState<string>("english");
 
   useEffect(() => {
     // Redirect if no state provided
@@ -70,10 +82,29 @@ const MoodInsightsScreen = () => {
       return;
     }
 
+    // Fetch user language preference
+    fetchUserLanguage();
+    
     // Generate recommendations and goals in parallel
     generateRecommendations();
     generateGoals();
   }, []);
+
+  const fetchUserLanguage = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('preferred_language')
+        .eq('id', user?.id)
+        .single();
+
+      if (!error && data) {
+        setUserLanguage(data.preferred_language || 'english');
+      }
+    } catch (error) {
+      console.error('Error fetching user language:', error);
+    }
+  };
 
   const generateRecommendations = async () => {
     try {
@@ -88,6 +119,13 @@ const MoodInsightsScreen = () => {
       if (error) throw error;
 
       setRecommendations(data.recommendations || []);
+      
+      // Fetch YouTube videos if video topics are provided
+      if (data.videoTopics && data.videoTopics.length > 0) {
+        fetchYouTubeVideos(data.videoTopics);
+      } else {
+        fetchYouTubeVideos();
+      }
     } catch (error) {
       console.error('Error generating recommendations:', error);
       toast({
@@ -116,6 +154,28 @@ const MoodInsightsScreen = () => {
       ]);
     } finally {
       setIsLoadingRecommendations(false);
+    }
+  };
+
+  const fetchYouTubeVideos = async (videoTopics?: any[]) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('search-youtube-videos', {
+        body: {
+          moodScore: state.moodScore,
+          emotionTags: state.emotionTags,
+          language: userLanguage,
+          videoTopics: videoTopics || [],
+        },
+      });
+
+      if (error) throw error;
+
+      setYoutubeVideos(data.videos || []);
+    } catch (error) {
+      console.error('Error fetching YouTube videos:', error);
+      setYoutubeVideos([]);
+    } finally {
+      setIsLoadingVideos(false);
     }
   };
 
@@ -353,6 +413,41 @@ const MoodInsightsScreen = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* YouTube Videos Section */}
+        {youtubeVideos.length > 0 && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Video className="h-5 w-5 text-primary" />
+                <CardTitle>Recommended Videos</CardTitle>
+              </div>
+              <CardDescription>Curated videos in {userLanguage} to support your mood</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingVideos ? (
+                <div className="space-y-3">
+                  {[1, 2].map(i => (
+                    <Skeleton key={i} className="h-48 w-full" />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {youtubeVideos.slice(0, 4).map(video => (
+                    <YouTubeVideoCard
+                      key={video.id}
+                      videoId={video.id}
+                      title={video.title}
+                      description={video.description}
+                      thumbnail={video.thumbnail}
+                      channelTitle={video.channelTitle}
+                    />
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Goals Section */}
         <Card>

@@ -30,7 +30,7 @@ async function getEmotionClassifier() {
     try {
       emotionClassifier = await pipeline(
         'text-classification',
-        'Xenova/bert-base-multilingual-uncased-sentiment'
+        'Xenova/bert-base-uncased-emotion'
       );
       console.log('Emotion model loaded successfully');
     } catch (error) {
@@ -208,37 +208,87 @@ export async function assessCrisisLevel(
   };
 }
 
-// Calculate mood score from ML analysis
+// Calculate text quality for confidence scoring
+function calculateTextQuality(text: string): number {
+  if (!text || text.trim().length === 0) return 0;
+  
+  const wordCount = text.trim().split(/\s+/).length;
+  const sentenceCount = text.split(/[.!?]+/).filter(s => s.trim().length > 0).length;
+  
+  // Quality increases with more words and proper sentence structure
+  const lengthScore = Math.min(wordCount / 50, 1); // Cap at 50 words
+  const structureScore = sentenceCount >= 2 ? 1 : 0.5; // Bonus for multiple sentences
+  
+  return (lengthScore * 0.7 + structureScore * 0.3);
+}
+
+// Calculate consistency between user emotions and ML-detected emotions
+function calculateConsistency(
+  userEmotions: string[],
+  mlEmotions: EmotionResult[]
+): number {
+  if (userEmotions.length === 0 || mlEmotions.length === 0) return 0.5;
+  
+  const mlLabels = mlEmotions.map(e => e.label.toLowerCase());
+  const userLabelsLower = userEmotions.map(e => e.toLowerCase());
+  
+  // Check for matches or semantic similarity
+  let matches = 0;
+  userLabelsLower.forEach(userEmotion => {
+    if (mlLabels.some(mlLabel => 
+      mlLabel.includes(userEmotion) || userEmotion.includes(mlLabel)
+    )) {
+      matches++;
+    }
+  });
+  
+  return matches / Math.max(userEmotions.length, 1);
+}
+
+// Calculate mood score from ML analysis with improved blending
 export function calculateMoodScore(
   sentiment: SentimentResult,
   emotions: EmotionResult[],
-  userScore: number
+  userScore: number,
+  confidence: number
 ): number {
   // Base score from sentiment (-1 to 1 → 1 to 10)
   let mlScore = ((sentiment.normalizedScore + 1) / 2) * 9 + 1;
 
-  // Adjust based on top emotions
+  // Adjust based on top emotions with proper emotion mapping
   const topEmotion = emotions[0];
   if (topEmotion) {
     const emotionAdjustments: Record<string, number> = {
-      '1 star': -2,
-      '2 stars': -1,
-      '3 stars': 0,
-      '4 stars': 1,
-      '5 stars': 2,
+      'joy': 2,
+      'happiness': 2,
+      'sadness': -2,
+      'anger': -1.5,
+      'fear': -1.5,
+      'anxiety': -1,
+      'surprise': 0.5,
+      'neutral': 0,
+      'disgust': -1,
     };
 
-    const adjustment = emotionAdjustments[topEmotion.label] || 0;
-    mlScore += adjustment;
+    const label = topEmotion.label.toLowerCase();
+    const adjustment = emotionAdjustments[label] || 0;
+    mlScore += adjustment * topEmotion.score; // Weight by confidence
   }
 
   // Clamp to 1-10 range
   mlScore = Math.max(1, Math.min(10, mlScore));
 
-  // Blend with user score (70% ML, 30% user input for suggestion)
-  const blendedScore = mlScore * 0.7 + userScore * 0.3;
+  // Smart blending based on confidence
+  const blendRatio = confidence > 0.7 ? 0.7 : 0.4;
+  let suggestedScore = mlScore * blendRatio + userScore * (1 - blendRatio);
 
-  return Math.round(blendedScore);
+  // Prevent wild swings - clamp difference to ±3 points
+  const maxDiff = 3;
+  if (Math.abs(suggestedScore - userScore) > maxDiff) {
+    suggestedScore = userScore + (Math.sign(suggestedScore - userScore) * maxDiff);
+  }
+
+  return Math.round(suggestedScore);
 }
 
 // Main ML analysis function
@@ -254,19 +304,30 @@ export async function performMLAnalysis(
     assessCrisisLevel(text, emotionTags),
   ]);
 
-  const suggestedMoodScore = calculateMoodScore(sentiment, emotions, currentMoodScore);
+  // Calculate multi-factor confidence
+  const textQuality = calculateTextQuality(text);
+  const modelCertainty = sentiment.score;
+  const consistency = calculateConsistency(emotionTags, emotions);
+  
+  // Context score based on presence of meaningful keywords
+  const hasKeywords = text.split(/\s+/).length >= 5;
+  const contextScore = hasKeywords ? 0.8 : 0.4;
+  
+  // Weighted confidence calculation
+  const confidence = (
+    textQuality * 0.3 +
+    modelCertainty * 0.35 +
+    consistency * 0.2 +
+    contextScore * 0.15
+  );
 
-  // Calculate overall confidence based on text length and model confidence
-  const textLength = text.trim().length;
-  const textConfidence = Math.min(textLength / 100, 1); // More text = more confidence
-  const modelConfidence = sentiment.score;
-  const confidence = (textConfidence * 0.4 + modelConfidence * 0.6);
+  const suggestedMoodScore = calculateMoodScore(sentiment, emotions, currentMoodScore, confidence);
 
   return {
     sentiment,
     emotions,
     crisis,
     suggestedMoodScore,
-    confidence,
+    confidence: Math.min(confidence, 1), // Ensure 0-1 range
   };
 }

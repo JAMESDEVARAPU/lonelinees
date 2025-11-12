@@ -15,6 +15,7 @@ export const registerSchema = z.object({
   confirmPassword: z.string(),
   age: z.number().min(13, { message: "You must be at least 13 years old" }).max(120),
   gender: z.enum(["male", "female", "other", "prefer-not-to-say"]),
+  preferredLanguage: z.string().default("english"),
   healthConditions: z.array(z.string()).optional(),
   emergencyContact: z.string().trim().min(2).max(100).optional(),
   termsAccepted: z.boolean().refine((val) => val === true, {

@@ -39,6 +39,7 @@ Provide recommendations for:
 - Mindfulness practices
 - Content (music, videos, podcasts)
 - Self-care activities
+- YouTube video search topics in the user's preferred language
 
 Respond in JSON format with:
 {
@@ -50,6 +51,13 @@ Respond in JSON format with:
       "duration": "Estimated time",
       "benefit": "How it helps",
       "priority": "high" | "medium" | "low"
+    }
+  ],
+  "videoTopics": [
+    {
+      "searchQuery": "search terms in user's language",
+      "description": "Why this video topic helps",
+      "moodBenefit": "Expected mood improvement"
     }
   ]
 }`;
