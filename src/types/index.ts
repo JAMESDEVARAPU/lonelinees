@@ -3,6 +3,7 @@ export interface User {
   email: string;
   display_name?: string;
   avatar_url?: string;
+  preferred_language?: string;
   created_at: string;
 }
 

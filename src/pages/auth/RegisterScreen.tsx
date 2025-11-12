@@ -34,6 +34,7 @@ const RegisterScreen = () => {
       confirmPassword: "",
       age: 18,
       gender: "prefer-not-to-say",
+      preferredLanguage: "english",
       healthConditions: [],
       emergencyContact: "",
       termsAccepted: false,
@@ -49,6 +50,7 @@ const RegisterScreen = () => {
         full_name: data.fullName,
         age: data.age,
         gender: data.gender,
+        preferred_language: data.preferredLanguage,
         health_conditions: data.healthConditions,
         emergency_contact: data.emergencyContact,
       });
@@ -202,6 +204,38 @@ const RegisterScreen = () => {
                   )}
                 />
               </div>
+
+              <FormField
+                control={form.control}
+                name="preferredLanguage"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Preferred Language</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoading}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select language" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="telugu">Telugu (తెలుగు)</SelectItem>
+                        <SelectItem value="hindi">Hindi (हिंदी)</SelectItem>
+                        <SelectItem value="tamil">Tamil (தமிழ்)</SelectItem>
+                        <SelectItem value="kannada">Kannada (ಕನ್ನಡ)</SelectItem>
+                        <SelectItem value="malayalam">Malayalam (മലയാളം)</SelectItem>
+                        <SelectItem value="bengali">Bengali (বাংলা)</SelectItem>
+                        <SelectItem value="marathi">Marathi (मराठी)</SelectItem>
+                        <SelectItem value="gujarati">Gujarati (ગુજરાતી)</SelectItem>
+                        <SelectItem value="english">English</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      For personalized video and content recommendations
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <FormField
                 control={form.control}
