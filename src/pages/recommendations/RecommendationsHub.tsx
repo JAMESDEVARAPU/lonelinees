@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Dumbbell, Users, Wind, Music, Video, Book, Sparkles, ExternalLink } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dumbbell, Users, Wind, Music, Video, Book, Sparkles, ExternalLink, Globe } from "lucide-react";
 import BreathingVisualizer from "@/components/recommendations/BreathingVisualizer";
 import { supabase } from "@/integrations/supabase/client";
 import { useMood } from "@/hooks/useMood";
@@ -15,6 +16,7 @@ const RecommendationsHub = () => {
   const { moodHistory } = useMood();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [selectedLanguage, setSelectedLanguage] = useState("english");
   const [recommendations, setRecommendations] = useState([
     {
       icon: Dumbbell,
@@ -48,6 +50,68 @@ const RecommendationsHub = () => {
     },
   ]);
   const [isGenerating, setIsGenerating] = useState(false);
+
+  const languages = {
+    english: "English",
+    spanish: "Spanish",
+    french: "French",
+    german: "German",
+    italian: "Italian",
+    portuguese: "Portuguese",
+    hindi: "Hindi",
+    telugu: "Telugu",
+    japanese: "Japanese",
+    korean: "Korean",
+    chinese: "Chinese"
+  };
+
+  const getLanguageQuery = (baseQuery: string) => {
+    const langMap: { [key: string]: string } = {
+      spanish: "música en español",
+      french: "musique française",
+      german: "deutsche musik",
+      italian: "musica italiana",
+      portuguese: "música portuguesa",
+      hindi: "hindi music",
+      telugu: "telugu songs",
+      japanese: "japanese music",
+      korean: "korean music",
+      chinese: "chinese music"
+    };
+    return selectedLanguage === "english" ? baseQuery : `${baseQuery} ${langMap[selectedLanguage] || ""}`;
+  };
+
+  const getMoodBasedMusic = () => {
+    const latestMood = moodHistory[0];
+    if (!latestMood) return [];
+
+    const moodScore = latestMood.moodScore;
+    const emotionTags = latestMood.emotionTags || [];
+
+    let musicType = "relaxing music";
+    let description = "Soothing music for relaxation";
+
+    if (moodScore <= 3) {
+      musicType = emotionTags.includes("sad") ? "comforting sad music" : "uplifting motivational music";
+      description = "Music to lift your spirits";
+    } else if (moodScore <= 5) {
+      musicType = "calming peaceful music";
+      description = "Gentle music for emotional balance";
+    } else if (moodScore <= 7) {
+      musicType = "positive upbeat music";
+      description = "Feel-good music to maintain your mood";
+    } else {
+      musicType = "happy energetic music";
+      description = "Celebrate your great mood with upbeat tunes";
+    }
+
+    return [{
+      type: musicType,
+      description,
+      moodScore,
+      query: getLanguageQuery(musicType)
+    }];
+  };
 
   const getIconForType = (type: string) => {
     switch (type) {
@@ -203,7 +267,100 @@ const RecommendationsHub = () => {
 
         <Card className="bg-gradient-to-br from-accent/10 to-primary/10">
           <CardHeader>
-            <CardTitle className="text-lg md:text-xl">Exercise Suggestions</CardTitle>
+            <CardTitle className="text-lg md:text-xl flex items-center gap-2">
+              <Music className="h-5 w-5" />
+              Music & Video Recommendations
+            </CardTitle>
+            <div className="flex items-center gap-2 mt-2">
+              <Globe className="h-4 w-4 text-muted-foreground" />
+              <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(languages).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="p-4 bg-background rounded-lg border">
+                <h3 className="font-medium mb-2 flex items-center gap-2">
+                  <Music className="h-4 w-4 text-purple-500" />
+                  Calming Music
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">Relaxing instrumental music for stress relief</p>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getLanguageQuery('calming music stress relief'))}`, '_blank')}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Find on YouTube
+                </Button>
+              </div>
+              <div className="p-4 bg-background rounded-lg border">
+                <h3 className="font-medium mb-2 flex items-center gap-2">
+                  <Video className="h-4 w-4 text-pink-500" />
+                  Meditation Videos
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">Guided meditation and mindfulness videos</p>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getLanguageQuery('guided meditation anxiety relief'))}`, '_blank')}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Find on YouTube
+                </Button>
+              </div>
+              <div className="p-4 bg-background rounded-lg border">
+                <h3 className="font-medium mb-2 flex items-center gap-2">
+                  <Music className="h-4 w-4 text-green-500" />
+                  Uplifting Songs
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">Positive music to boost your mood</p>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getLanguageQuery('uplifting music happy songs'))}`, '_blank')}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Find on YouTube
+                </Button>
+              </div>
+              <div className="p-4 bg-background rounded-lg border">
+                <h3 className="font-medium mb-2 flex items-center gap-2">
+                  <Video className="h-4 w-4 text-blue-500" />
+                  Nature Sounds
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">Peaceful nature sounds for relaxation</p>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getLanguageQuery('nature sounds rain forest relaxation'))}`, '_blank')}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Find on YouTube
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-green-50 to-blue-50 dark:from-green-950 dark:to-blue-950">
+          <CardHeader>
+            <CardTitle className="text-lg md:text-xl flex items-center gap-2">
+              <Dumbbell className="h-5 w-5" />
+              Exercise Suggestions
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 bg-background rounded-lg">

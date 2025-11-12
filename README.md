@@ -32,4 +32,4 @@ Install on any device with offline support via service workers.
 
 ---
 
-**Project URL**: https://calm-mind-builder.vercel.app
+**Project URL**: https://mindcare-ai-app.vercel.app

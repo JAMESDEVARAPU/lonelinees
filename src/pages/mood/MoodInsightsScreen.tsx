@@ -7,11 +7,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { ROUTES } from "@/utils/constants";
-import { AlertCircle, TrendingUp, Target, Sparkles, ArrowLeft, Phone, Video } from "lucide-react";
+import { AlertCircle, TrendingUp, Target, Sparkles, ArrowLeft, Phone, Video, Music, Globe, ExternalLink } from "lucide-react";
 import MLInsights from "@/components/mood/MLInsights";
 import ActivityCard from "@/components/recommendations/ActivityCard";
 import YouTubeVideoCard from "@/components/recommendations/YouTubeVideoCard";
@@ -69,6 +70,68 @@ const MoodInsightsScreen = () => {
   const [isLoadingVideos, setIsLoadingVideos] = useState(true);
   const [isSavingGoals, setIsSavingGoals] = useState(false);
   const [userLanguage, setUserLanguage] = useState<string>("english");
+  const [selectedMusicLanguage, setSelectedMusicLanguage] = useState("english");
+
+  const languages = {
+    english: "English",
+    spanish: "Spanish",
+    french: "French",
+    german: "German",
+    italian: "Italian",
+    portuguese: "Portuguese",
+    hindi: "Hindi",
+    telugu: "Telugu",
+    japanese: "Japanese",
+    korean: "Korean",
+    chinese: "Chinese"
+  };
+
+  const getLanguageQuery = (baseQuery: string) => {
+    const langMap: { [key: string]: string } = {
+      spanish: "música en español",
+      french: "musique française",
+      german: "deutsche musik",
+      italian: "musica italiana",
+      portuguese: "música portuguesa",
+      hindi: "hindi music",
+      telugu: "telugu songs",
+      japanese: "japanese music",
+      korean: "korean music",
+      chinese: "chinese music"
+    };
+    return selectedMusicLanguage === "english" ? baseQuery : `${baseQuery} ${langMap[selectedMusicLanguage] || ""}`;
+  };
+
+  const getMoodBasedMusic = () => {
+    if (!state?.moodScore) return [];
+
+    const moodScore = state.moodScore;
+    const emotionTags = state.emotionTags || [];
+
+    let musicType = "relaxing music";
+    let description = "Soothing music for relaxation";
+
+    if (moodScore <= 3) {
+      musicType = emotionTags.includes("sad") ? "comforting sad music" : "uplifting motivational music";
+      description = "Music to lift your spirits";
+    } else if (moodScore <= 5) {
+      musicType = "calming peaceful music";
+      description = "Gentle music for emotional balance";
+    } else if (moodScore <= 7) {
+      musicType = "positive upbeat music";
+      description = "Feel-good music to maintain your mood";
+    } else {
+      musicType = "happy energetic music";
+      description = "Celebrate your great mood with upbeat tunes";
+    }
+
+    return [{
+      type: musicType,
+      description,
+      moodScore,
+      query: getLanguageQuery(musicType)
+    }];
+  };
 
   useEffect(() => {
     // Redirect if no state provided
@@ -396,6 +459,49 @@ const MoodInsightsScreen = () => {
                 )}
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        {/* AI Music Analysis Section */}
+        <Card className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950 dark:to-pink-950 border-purple-200">
+          <CardHeader>
+            <CardTitle className="text-lg md:text-xl flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-purple-500" />
+              AI Music Analysis
+            </CardTitle>
+            <CardDescription>Based on your current mood: {state.moodScore}/10</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {getMoodBasedMusic().map((music, idx) => (
+              <div key={idx} className="p-4 bg-background rounded-lg border border-purple-200">
+                <h3 className="font-medium mb-2 flex items-center gap-2">
+                  <Music className="h-4 w-4 text-purple-500" />
+                  Recommended for You
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">{music.description}</p>
+                <div className="flex items-center gap-2 mb-3">
+                  <Globe className="h-4 w-4 text-muted-foreground" />
+                  <Select value={selectedMusicLanguage} onValueChange={setSelectedMusicLanguage}>
+                    <SelectTrigger className="w-32">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(languages).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button 
+                  size="sm" 
+                  className="w-full bg-purple-600 hover:bg-purple-700"
+                  onClick={() => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(music.query)}`, '_blank')}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Find {languages[selectedMusicLanguage]} Music
+                </Button>
+              </div>
+            ))}
           </CardContent>
         </Card>
 
