@@ -158,7 +158,13 @@ const MoodInsightsScreen = () => {
   };
 
   const fetchYouTubeVideos = async (videoTopics?: any[]) => {
+    if (!state.moodScore || !state.emotionTags) {
+      setIsLoadingVideos(false);
+      return;
+    }
+
     try {
+      setIsLoadingVideos(true);
       const { data, error } = await supabase.functions.invoke('search-youtube-videos', {
         body: {
           moodScore: state.moodScore,
@@ -168,11 +174,24 @@ const MoodInsightsScreen = () => {
         },
       });
 
-      if (error) throw error;
-
-      setYoutubeVideos(data.videos || []);
+      if (error) {
+        console.error('YouTube function error:', error);
+        throw error;
+      }
+      
+      if (data && Array.isArray(data) && data.length > 0) {
+        setYoutubeVideos(data);
+      } else {
+        console.warn('No YouTube videos returned');
+        setYoutubeVideos([]);
+      }
     } catch (error) {
       console.error('Error fetching YouTube videos:', error);
+      toast({
+        title: "Unable to load videos",
+        description: "Could not fetch video recommendations. Please try again later.",
+        variant: "destructive"
+      });
       setYoutubeVideos([]);
     } finally {
       setIsLoadingVideos(false);
