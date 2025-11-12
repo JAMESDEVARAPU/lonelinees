@@ -99,7 +99,7 @@ const MoodInsightsScreen = () => {
         .single();
 
       if (!error && data) {
-        setUserLanguage(data.preferred_language || 'english');
+        setUserLanguage((data as any).preferred_language || 'english');
       }
     } catch (error) {
       console.error('Error fetching user language:', error);
