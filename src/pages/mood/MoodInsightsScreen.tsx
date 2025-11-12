@@ -179,8 +179,8 @@ const MoodInsightsScreen = () => {
         throw error;
       }
       
-      if (data && Array.isArray(data) && data.length > 0) {
-        setYoutubeVideos(data);
+      if (data?.videos && Array.isArray(data.videos) && data.videos.length > 0) {
+        setYoutubeVideos(data.videos);
       } else {
         console.warn('No YouTube videos returned');
         setYoutubeVideos([]);
