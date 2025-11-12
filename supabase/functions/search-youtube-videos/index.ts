@@ -65,8 +65,8 @@ serve(async (req) => {
 
     console.log("YouTube search query:", searchQuery);
 
-    // Search YouTube
-    const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(searchQuery)}&type=video&maxResults=5&key=${YOUTUBE_API_KEY}&relevanceLanguage=${language === 'english' ? 'en' : language}`;
+    // Search YouTube - only embeddable videos
+    const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(searchQuery)}&type=video&videoEmbeddable=true&maxResults=5&key=${YOUTUBE_API_KEY}&relevanceLanguage=${language === 'english' ? 'en' : language}`;
 
     const response = await fetch(searchUrl);
     if (!response.ok) {

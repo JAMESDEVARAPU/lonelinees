@@ -23,20 +23,19 @@ async function getSentimentAnalyzer() {
   return sentimentAnalyzer;
 }
 
-// Initialize emotion classification model
+// Initialize emotion classification model - using reliable multilingual sentiment
 async function getEmotionClassifier() {
   if (!emotionClassifier) {
     console.log('Loading emotion classification model...');
     try {
-      // Using publicly available go-emotions model with 28 emotion categories
+      // Using multilingual sentiment model - more reliable than go-emotions
       emotionClassifier = await pipeline(
         'text-classification',
-        'Xenova/distilbert-base-uncased-go-emotions-onnx'
+        'Xenova/bert-base-multilingual-uncased-sentiment'
       );
       console.log('Emotion model loaded successfully');
     } catch (error) {
-      console.warn('Emotion classifier failed to load, using sentiment fallback:', error);
-      // Return null to trigger fallback mechanism
+      console.warn('Emotion classifier failed to load, using keyword fallback:', error);
       return null;
     }
   }
@@ -169,18 +168,29 @@ export async function detectEmotions(text: string): Promise<EmotionResult[]> {
     const classifier = await getEmotionClassifier();
     
     if (!classifier) {
-      // Fallback to keyword-based emotion detection
       console.log('Using keyword-based emotion detection fallback');
       return detectEmotionsFromKeywords(text);
     }
     
-    const results = await classifier(text, { topk: 5 });
+    const results = await classifier(text);
     
-    // Map go-emotions labels to our simplified set
-    return results.map((r: any) => ({
-      label: mapGoEmotionToSimpleEmotion(r.label),
-      score: r.score,
-    }));
+    // Map sentiment stars to emotions (1-5 star rating)
+    const sentimentToEmotion: Record<string, string> = {
+      '1 star': 'sadness',
+      '2 stars': 'anger',
+      '3 stars': 'neutral',
+      '4 stars': 'joy',
+      '5 stars': 'joy'
+    };
+    
+    return results
+      .map((r: any) => ({
+        label: sentimentToEmotion[r.label] || 'neutral',
+        score: r.score,
+      }))
+      .filter((r: EmotionResult) => r.score > 0.2)
+      .sort((a: EmotionResult, b: EmotionResult) => b.score - a.score)
+      .slice(0, 3);
   } catch (error) {
     console.error('Emotion detection failed, using keyword fallback:', error);
     return detectEmotionsFromKeywords(text);
